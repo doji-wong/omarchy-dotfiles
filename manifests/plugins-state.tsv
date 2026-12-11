@@ -55,4 +55,3 @@ omarchy.tailscale                enabled   first-party bar-widget         Tailsc
 omarchy.weather                  disabled  first-party bar-widget         Weather
 omarchy.wifiqr                   enabled   first-party panel              Wi-Fi QR
 omarchy.workspaces               disabled  first-party bar-widget         Workspaces
-macos.dock                       enabled   third-party panel              macOS Style Dock

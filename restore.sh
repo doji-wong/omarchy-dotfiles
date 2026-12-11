@@ -49,7 +49,7 @@ Segmented / Modular Install Options (repeatable or comma-separated):
                              terminal         Shell, terminals (foot/alacritty/kitty/ghostty), fastfetch, btop, lazygit
                              packages         pacman, AUR, and Flatpak packages
   --plugin <name>          Install a single Omarchy plugin by folder name (repeatable),
-                           e.g. --plugin macos.dock --plugin doji.akko
+                           e.g. --plugin io.github.claudsondouglas.arcdock --plugin doji.akko
 
 Examples:
   ./restore.sh                                    # Full restore
@@ -57,7 +57,7 @@ Examples:
   ./restore.sh --only notch                       # Only Omarchy Rise Bar (Notch)
   ./restore.sh --only desktop-widgets             # Only Desktop Widgets
   ./restore.sh --only notch,desktop-widgets       # Notch + Desktop Widgets together
-  ./restore.sh --plugin macos.dock                # Only the macos.dock plugin
+  ./restore.sh --plugin io.github.claudsondouglas.arcdock  # Only the Arc Dock plugin
 EOF
 }
 

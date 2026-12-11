@@ -9,7 +9,7 @@ My [Omarchy](https://omarchy.org/) (Arch Linux + Hyprland) dotfiles, tested on *
 Includes:
 - Omarchy Rise Bar (Notch)
 - Desktop Widgets (`doji.desktop-widgets` and `riseAppearance`)
-- Docks (`macos.dock` and `arcdock`)
+- Dock (`io.github.claudsondouglas.arcdock`)
 - Omarchy plugins (custom `doji.*` plugins and third-party plugins)
 - Themes (`rise-dark`, `rise-light`, `mechanoonna`, plus `hinterlands` via git)
 - Omarchy shell config and hooks
@@ -45,15 +45,8 @@ You can install everything or pick only the parts you want.
 
 ![Floating glass Dock](assets/dock.png)
 
-- **`macos.dock`** (active): floating bottom dock with pinned apps, running indicators, hover window previews, Alt+Tab switcher, custom icon overrides, and Downloads/Trash
-- **`io.github.claudsondouglas.arcdock`** (included): alternative dock with hover magnification
-
-<details>
-<summary>Arc Dock preview</summary>
-
-![Arc Dock preview](omarchy/plugins/io.github.claudsondouglas.arcdock/preview.png)
-
-</details>
+- **`io.github.claudsondouglas.arcdock`**: floating bottom glass dock with hover magnification, monochrome icon mode, pinned apps, running indicators, and Trash
+- Shares glass styling and shadow primitives with `doji.menu`, `doji.agents`, and Desktop Widgets
 
 ### Plugins
 
@@ -61,8 +54,7 @@ You can install everything or pick only the parts you want.
 | --- | --- |
 | `doji.desktop-widgets` | Clock, calendar, weather, music, GitHub stats, Obsidian, and AI usage cards |
 | `riseAppearance` | Shared glass and accent styling for Notch and Desktop Widgets |
-| `macos.dock` | Floating glass dock with pinning, window previews, and custom icons |
-| `io.github.claudsondouglas.arcdock` | Alternative Arc-style dock with magnification |
+| `io.github.claudsondouglas.arcdock` | Floating glass dock with hover magnification and monochrome icons |
 | `doji.agents` / `doji.agents-v2` | Bar panel showing Antigravity, Claude Code, Codex, and Fireworks rate limits and token usage |
 | `doji.menu` | Custom floating search and command launcher for Omarchy |
 | `doji.notifications` / `doji.notifications-service` | Custom notification center and bell widget |
@@ -179,14 +171,14 @@ Install all plugins:
 Install one or more specific plugins:
 
 ```bash
-./restore.sh --plugin macos.dock
-./restore.sh --plugin macos.dock --plugin dorneles.convert-orb
+./restore.sh --plugin io.github.claudsondouglas.arcdock
+./restore.sh --plugin io.github.claudsondouglas.arcdock --plugin dorneles.convert-orb
 ```
 
 Or copy a single plugin manually:
 
 ```bash
-PLUGIN="macos.dock"
+PLUGIN="io.github.claudsondouglas.arcdock"
 mkdir -p ~/.config/omarchy/plugins/"$PLUGIN"
 rsync -a "omarchy/plugins/$PLUGIN/" ~/.config/omarchy/plugins/"$PLUGIN"/
 omarchy plugin enable "$PLUGIN"
