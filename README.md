@@ -1,113 +1,128 @@
-# Omarchy Dotfiles
+<div align="center">
 
-My [Omarchy](https://omarchy.org/) (Arch Linux + Hyprland) dotfiles, tested on **Omarchy `4.6.1-1`**.
+# Omarchy Rise
 
-> **Compatibility:** Notch, Desktop Widgets, plugins, and Hyprland Lua configs are built for **Omarchy 4.x** and will not work standalone on vanilla Arch + Hyprland. On other Linux distros, use `./restore.sh --only terminal` for the portable shell, terminal, and dev tool configs.
+A dark-glass desktop setup for [Omarchy](https://omarchy.org/) (Arch Linux + Hyprland), built around a top-center Quickshell Notch, desktop widgets, and a floating glass dock.
 
-![Desktop setup with Notch, Desktop Widgets, and floating glass Dock](assets/desktop.png)
+**Omarchy `4.6.1-1`** · **Hyprland** · **Quickshell** · **[MIT License](LICENSE)**
 
-Includes:
-- Omarchy Rise Bar (Notch)
-- Desktop Widgets (`doji.desktop-widgets` and `riseAppearance`)
-- Dock (`io.github.claudsondouglas.arcdock`)
-- Omarchy plugins (custom `doji.*` plugins and third-party plugins)
-- Themes (`rise-dark`, `rise-light`, `mechanoonna`, plus `hinterlands` via git)
-- Omarchy shell config and hooks
-- Hyprland config
-- Terminal, shell, and dev tool configs (`.bashrc`, `alacritty`, `foot`, `kitty`, `ghostty`, `fastfetch`, `btop`, `lazygit`, `git`)
-- Package lists (`pacman`, AUR, Flatpak)
+[Showcase](#showcase) · [Quick start](#quick-start) · [Modular install](#modular-install) · [Plugins](#plugins) · [Backup](#syncing-a-fork)
 
-You can install everything or pick only the parts you want.
+<br>
 
-## Highlights
+![Omarchy Rise desktop with Notch, Desktop Widgets, and floating glass Dock](assets/desktop.png)
+
+</div>
+
+> **Compatibility:** Notch, Desktop Widgets, plugins, and the Hyprland Lua configs require **Omarchy 4.x** and will not run standalone on vanilla Arch + Hyprland. On other Linux distros, `./restore.sh --only terminal` installs only the portable shell, terminal, and dev configs.
+
+## Showcase
 
 ### Notch
 
 ![Notch walkthrough](assets/notch-walkthrough.gif)
 
-*[Download full 60fps MP4 walkthrough](assets/notch-walkthrough.mp4)*
+*[Download full 60fps MP4](assets/notch-walkthrough.mp4)*
 
-- Compact top-center Quickshell bar with hover-to-expand Overview bento grid, workspace dots, and live AI agent status
-- Built-in panels for AI usage, audio, Bluetooth, Wi-Fi, brightness, power profile, weather, calendar, media, notifications, Arch updates, and Settings
-- Dynamic Bluetooth panel with generic battery readouts for any paired device, plus auto-detected vendor controls when supported hardware (Akko 5075B+, Soundcore Q20i, DualShock 4) is connected or paired
-- Syncs colors automatically when you switch Omarchy themes
+A top-center Quickshell bar that expands on hover into a configurable Overview grid. It includes panels for AI usage, audio, Bluetooth, Wi-Fi, brightness, power profiles, weather, calendar, media, notifications, Arch updates, and settings.
+
+- **Dynamic Bluetooth panel:** shows BlueZ battery readouts and device icons for any paired device, and automatically reveals extra controls when supported hardware (Akko 5075B+, Soundcore Q20i, DualShock 4) is paired or connected.
+- **Theme sync:** updates colors automatically through Omarchy's `theme-set.d` hook whenever you switch themes.
 
 ### Desktop Widgets
 
 ![Desktop Widgets](assets/desktop-widgets.png)
 
-- Clock, calendar, weather, and media player cards
-- AI usage and rate-limit cards for Claude, Antigravity, and Codex (5h and weekly windows with reset countdowns)
-- GitHub contribution grid and activity radar, plus Obsidian vault support
-- Glass and accent styling shared with Notch through `riseAppearance`
+Modular desktop cards built with `doji.desktop-widgets` and styled alongside Notch via `riseAppearance`:
+
+- Clock, calendar, weather, and media controls
+- AI usage and rate-limit cards for Claude, Antigravity, and Codex (5-hour and weekly windows with reset timers)
+- GitHub contribution grid, activity radar, and optional Obsidian vault view
 
 ### Dock
 
 ![Floating glass Dock](assets/dock.png)
 
-- **`io.github.claudsondouglas.arcdock`**: floating bottom glass dock with hover magnification, monochrome icon mode, pinned apps, running indicators, and Trash
-- Shares glass styling and shadow primitives with `doji.menu`, `doji.agents`, and Desktop Widgets
+Uses `io.github.claudsondouglas.arcdock` for a bottom glass dock with hover magnification, monochrome icon mode, pinned apps, running indicators, and Trash. Its glass tint and shadow primitives are also shared with `doji.menu`, `doji.agents`, and Desktop Widgets.
 
-### Plugins
+## What's included
 
-| Plugin | Features |
+| Component | Contents |
+| --- | --- |
+| **Notch** | Quickshell Rise Bar (`quickshell-notch/`), `qs-barctl`, `~/.config/notch/settings.toml`, boot and theme hooks |
+| **Desktop Widgets** | `doji.desktop-widgets`, `riseAppearance`, collector scripts (`~/.config/omarchy/agents/`), layout state |
+| **Dock & Plugins** | `io.github.claudsondouglas.arcdock`, `doji.*` plugins, and third-party Omarchy plugins |
+| **Themes** | `rise-dark`, `rise-light`, `mechanoonna`, plus `hinterlands` (cloned from git) |
+| **Hyprland** | Lua configs (`bindings.lua`, `looknfeel.lua`, `input.lua`, `gaming.lua`, `hyprland.lua`, `autostart.lua`) |
+| **Terminal & Dev** | `.bashrc`, `.bash_profile`, `foot`, `alacritty`, `kitty`, `ghostty`, `fastfetch`, `btop`, `lazygit`, `git` |
+| **Packages** | `pacman`, AUR, and Flatpak manifests (hardware-specific CPU/GPU drivers and kernels excluded) |
+
+## Plugins
+
+| Plugin | What it does |
 | --- | --- |
 | `doji.desktop-widgets` | Clock, calendar, weather, music, GitHub stats, Obsidian, and AI usage cards |
 | `riseAppearance` | Shared glass and accent styling for Notch and Desktop Widgets |
 | `io.github.claudsondouglas.arcdock` | Floating glass dock with hover magnification and monochrome icons |
 | `doji.agents` / `doji.agents-v2` | Bar panel showing Antigravity, Claude Code, Codex, and Fireworks rate limits and token usage |
-| `doji.menu` | Custom floating search and command launcher for Omarchy |
-| `doji.notifications` / `doji.notifications-service` | Custom notification center and bell widget |
+| `doji.menu` | Floating search and command launcher for Omarchy |
+| `doji.notifications` / `doji.notifications-service` | Notification center and bell widget |
 | `dorneles.convert-orb` | Radial menu for converting files between formats |
 | `io.github.thisisgm.flea-shelf` | Quick file shelf bar widget |
 | `jankeesvw.github-build-monitor` | GitHub Actions commit build status in the bar |
 | `touchbar-coding.agent` | Coding-agent status and usage mascot |
 
-## Full install
+## Quick start
 
-Make sure you have `git` and `rsync` (`sudo pacman -S --needed git rsync`). `yay` and `flatpak` are optional.
+Install `git` and `rsync` if you do not have them (`sudo pacman -S --needed git rsync`). `yay` and `flatpak` are optional.
 
 ```bash
 git clone https://github.com/doji-wong/omarchy-dotfiles.git ~/omarchy-dotfiles
 cd ~/omarchy-dotfiles
 
-# Preview first (changes nothing)
+# Preview changes without modifying anything
 ./restore.sh --dry-run
 
-# Recommended on a different machine or monitor setup
+# Recommended on a different machine or monitor layout
 ./restore.sh --skip-monitors
 ```
 
-Other full-install options:
+Other restore options:
 - `./restore.sh`: full install including `monitors.lua`
 - `./restore.sh --skip-packages --skip-monitors`: configs, plugins, and themes only
 
-Before writing anything, `restore.sh` runs an Omarchy preflight check and backs up your existing `~/.config/hypr`, `~/.config/omarchy`, and `~/.config/quickshell` to `~/.config-pre-restore-<timestamp>/`. It also preserves any existing `~/.config/git/config` and automatically remaps Desktop Widgets to your active monitor if `DP-2` / `HDMI-A-1` aren't connected.
+Before writing files, `restore.sh` checks for Omarchy and backs up existing `~/.config/hypr`, `~/.config/omarchy`, and `~/.config/quickshell` to `~/.config-pre-restore-<timestamp>/`. It preserves any existing `~/.config/git/config` and remaps Desktop Widgets to your active Hyprland monitor if `DP-2` or `HDMI-A-1` is not connected.
 
-After installing:
-1. If you didn't already have a `~/.config/git/config`, set your Git identity:
+After restoring:
+1. If you did not already have a `~/.config/git/config`, set your Git identity:
    ```bash
    git config --global user.name "Your Name"
    git config --global user.email "you@example.com"
    ```
 2. Optionally set `githubUsername` and `obsidianVaultPath` in `~/.local/state/omarchy/desktop-widgets.json`.
-3. Check `~/.config/hypr/monitors.lua` if you used `--skip-monitors`.
+3. Review `~/.config/hypr/monitors.lua` if you used `--skip-monitors`.
 4. Log out and back in.
 
-## Install only what you want
+## Modular install
 
-All commands below assume you already cloned the repo and are inside `~/omarchy-dotfiles`. You can combine parts with commas, like `./restore.sh --only notch,desktop-widgets`.
+Every command below runs from `~/omarchy-dotfiles`. You can combine components with commas, for example `./restore.sh --only notch,desktop-widgets`.
 
-### 1. Omarchy Rise Bar (Notch)
+| Component | Command |
+| --- | --- |
+| Notch bar + hooks | `./restore.sh --only notch` |
+| Desktop Widgets + collectors | `./restore.sh --only desktop-widgets` |
+| All plugins | `./restore.sh --only plugins` |
+| Single plugin | `./restore.sh --plugin io.github.claudsondouglas.arcdock` |
+| Themes (`rise-dark`, `rise-light`, `mechanoonna`, `hinterlands`) | `./restore.sh --only themes` |
+| Omarchy core config & hooks | `./restore.sh --only omarchy-core` |
+| Hyprland Lua configs | `./restore.sh --only hypr --skip-monitors` |
+| Terminal, shell & dev configs (portable) | `./restore.sh --only terminal` |
+| Packages (`pacman`, AUR, Flatpak) | `./restore.sh --only packages` |
 
-Installs the Quickshell Rise Bar (Notch), `qs-barctl`, `~/.config/notch/settings.toml`, the boot and theme hooks, and Notch preferences. To update Notch, pull the latest changes and run the install command again.
+<details>
+<summary>Manual copy commands (without restore.sh)</summary>
 
-```bash
-./restore.sh --only notch
-```
-
-Or copy manually:
-
+**Notch**
 ```bash
 mkdir -p ~/.config/quickshell/bar ~/.config/quickshell/bin ~/.config/notch \
          ~/.config/omarchy/hooks/post-boot.d ~/.config/omarchy/hooks/theme-set.d \
@@ -128,16 +143,7 @@ chmod +x ~/.config/quickshell/bin/qs-barctl \
 ~/.config/omarchy/hooks/post-boot.d/quickshell-rise
 ```
 
-### 2. Desktop Widgets
-
-Installs `doji.desktop-widgets` (clock, calendar, weather, music, GitHub, Obsidian, AI usage), `riseAppearance`, the collector scripts in `~/.config/omarchy/agents/`, and saved widget positions.
-
-```bash
-./restore.sh --only desktop-widgets
-```
-
-Or copy manually:
-
+**Desktop Widgets**
 ```bash
 mkdir -p ~/.config/omarchy/plugins ~/.config/omarchy/agents \
          ~/.local/state/omarchy ~/.local/state/quickshell-rise ~/.cache
@@ -156,25 +162,7 @@ omarchy plugin enable doji.desktop-widgets
 omarchy restart shell
 ```
 
-`restore.sh` automatically remaps widget screens to your active Hyprland monitor. Edit `~/.local/state/omarchy/desktop-widgets.json` afterward if you want to set your `githubUsername` or `obsidianVaultPath`.
-
-### 3. Omarchy Plugins
-
-Install all plugins:
-
-```bash
-./restore.sh --only plugins
-```
-
-Install one or more specific plugins:
-
-```bash
-./restore.sh --plugin io.github.claudsondouglas.arcdock
-./restore.sh --plugin io.github.claudsondouglas.arcdock --plugin dorneles.convert-orb
-```
-
-Or copy a single plugin manually:
-
+**Single plugin**
 ```bash
 PLUGIN="io.github.claudsondouglas.arcdock"
 mkdir -p ~/.config/omarchy/plugins/"$PLUGIN"
@@ -183,97 +171,26 @@ omarchy plugin enable "$PLUGIN"
 omarchy restart shell
 ```
 
-See the [Plugins](#plugins) table above for the full list of included plugins in `omarchy/plugins/`.
-
-### 4. Themes
-
-Installs `rise-dark`, `rise-light`, `mechanoonna`, and clones `hinterlands`.
-
-```bash
-./restore.sh --only themes
-```
-
-Add `--only-configs` to skip cloning `hinterlands`.
-
-Or install a single theme manually:
-
+**Single theme**
 ```bash
 mkdir -p ~/.config/omarchy/themes
 rsync -a omarchy/themes-local/rise-dark/ ~/.config/omarchy/themes/rise-dark/
 omarchy theme set "Rise Dark"
 ```
 
-### 5. Omarchy Core Config and Hooks
-
-Installs `shell.json`, `shell.toml`, dock/menu configs, `extensions/`, `hooks/`, `branding/`, and `defaults/`.
-
-```bash
-./restore.sh --only omarchy-core
-```
-
-Or copy manually:
-
-```bash
-rsync -a omarchy/config/ ~/.config/omarchy/
-omarchy restart shell
-```
-
-### 6. Hyprland Config
-
-Installs `bindings.lua`, `looknfeel.lua`, `input.lua`, `gaming.lua`, `hyprland.lua`, `autostart.lua`, `hyprsunset.conf`, and `xdph.conf`.
-
-```bash
-./restore.sh --only hypr --skip-monitors
-```
-
-Drop `--skip-monitors` if you also want `monitors.lua` and `monitors.conf`.
-
-Or copy specific files manually:
-
-```bash
-cp -a hypr/bindings.lua ~/.config/hypr/
-cp -a hypr/looknfeel.lua ~/.config/hypr/
-hyprctl reload
-```
-
-### 7. Terminal, Shell, and Dev Configs
-
-Installs `.bashrc`, `.bash_profile`, `.XCompose`, `alacritty`, `btop`, `chromium-flags.conf`, `fastfetch`, `foot`, `ghostty`, `git/config`, `kitty`, `lazygit`, `mimeapps.list`, and `hyprland-mimeapps.list`.
-
-```bash
-./restore.sh --only terminal
-```
-
-Or copy just the tools you use:
-
-```bash
-rsync -a home/.config/ghostty/ ~/.config/ghostty/
-rsync -a home/.config/fastfetch/ ~/.config/fastfetch/
-rsync -a home/.config/lazygit/ ~/.config/lazygit/
-```
-
-`restore.sh` preserves your existing `~/.config/git/config` if one is already present. On a fresh machine, set your Git `user.name` and `user.email` afterward.
-
-### 8. Packages
-
-Installs the lists in `manifests/packages-pacman.txt`, `manifests/packages-aur.txt`, and `manifests/packages-flatpak.txt` (hardware-specific CPU microcode, GPU drivers, and kernel packages are excluded).
-
-```bash
-./restore.sh --only packages
-```
-
-Or install manually:
-
+**Packages**
 ```bash
 sudo pacman -S --needed - < manifests/packages-pacman.txt
 yay -S --needed - < manifests/packages-aur.txt
 xargs -r -a manifests/packages-flatpak.txt -I{} flatpak install -y {}
 ```
 
-## Updating a fork with `backup.sh`
+</details>
+
+## Syncing a fork
 
 ```bash
-# Copy current machine configs into the repo (runs a secret check)
+# Copy local configs into the repo (includes a secret scan)
 ~/omarchy-dotfiles/backup.sh
 
 # Preview without changing files
@@ -283,8 +200,8 @@ xargs -r -a manifests/packages-flatpak.txt -I{} flatpak install -y {}
 ~/omarchy-dotfiles/backup.sh --push
 ```
 
-`backup.sh` never copies SSH keys, GPG keys, `gh` tokens, browser profiles, `.env` files, `accounts.json`, `antigravity-profiles.json`, or `*.bak.*` files.
+`backup.sh` skips SSH keys, GPG keys, `gh` tokens, browser profiles, `.env` files, `accounts.json`, `antigravity-profiles.json`, and `*.bak.*` files.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Third-party vendored plugins under `omarchy/plugins/` retain their respective upstream licenses.
+MIT. See [LICENSE](LICENSE). Third-party vendored plugins under `omarchy/plugins/` keep their respective upstream licenses.
