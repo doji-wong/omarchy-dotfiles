@@ -16,7 +16,7 @@ A dark-glass desktop setup for [Omarchy 4.x](https://omarchy.org/) (Arch Linux +
 
 ![Notch walkthrough](assets/notch-walkthrough.gif)
 
-Top-center Quickshell bar with an expandable Overview grid, built-in system and AI panels, dynamic Bluetooth battery readouts, and automatic Omarchy theme sync. ([60fps MP4](assets/notch-walkthrough.mp4))
+Top-center Quickshell bar with an expandable Overview grid, built-in system and AI panels, dynamic Bluetooth battery readouts, and automatic Omarchy theme sync. ([MP4](assets/notch-walkthrough.mp4))
 
 ## Search Launcher
 
