@@ -79,7 +79,3 @@ end)
 -- Logitech MX Keys examples:
 -- o.bind("SUPER + H", nil, "voxtype record toggle")
 -- o.bind("SUPER + PERIOD", nil, "omarchy-shell shell toggle omarchy.emojis")
-
--- Summon Aspi floating "Ask Aspi..." command pill
-hl.unbind("SUPER + SHIFT + A")
-o.bind("SUPER + SHIFT + A", "Ask Aspi", "omarchy-shell aspi toggleMini")

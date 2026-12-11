@@ -49,7 +49,7 @@ Segmented / Modular Install Options (repeatable or comma-separated):
                              terminal         Shell, terminals (foot/alacritty/kitty/ghostty), fastfetch, btop, lazygit
                              packages         pacman, AUR, and Flatpak packages
   --plugin <name>          Install a single Omarchy plugin by folder name (repeatable),
-                           e.g. --plugin macos.dock --plugin aspi
+                           e.g. --plugin macos.dock --plugin doji.akko
 
 Examples:
   ./restore.sh                                    # Full restore

@@ -3,7 +3,6 @@ omarchy.active-window            disabled  first-party bar-widget         Active
 omarchy.agents                   disabled  first-party bar-widget         Agents
 doji.akko                        disabled  third-party bar-widget         Akko 5075B Plus
 io.github.claudsondouglas.arcdock enabled   third-party service,panel      Arc Dock
-aspi                             enabled   third-party service,panel      Aspi
 omarchy.audio                    disabled  first-party bar-widget         Audio
 omarchy.background               enabled   first-party service            Background
 omarchy.bar                      enabled   first-party bar                Bar

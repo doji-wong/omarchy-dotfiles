@@ -61,7 +61,6 @@ You can install everything or pick only the parts you want.
 | `riseAppearance` | Shared glass and accent styling for Notch and Desktop Widgets |
 | `macos.dock` | Floating macOS-style dock with pinning, window previews, and custom icons |
 | `io.github.claudsondouglas.arcdock` | Alternative Arc-style dock with magnification |
-| `aspi` | Local desktop-control and coding-agent Cowork panel (`Super + Shift + A`) |
 | `doji.agents` / `doji.agents-v2` | Bar panel showing Antigravity, Claude Code, Codex, and Fireworks rate limits and token usage |
 | `doji.menu` | Custom Spotlight-style Omarchy menu |
 | `doji.notifications` / `doji.notifications-service` | Custom notification center and bell widget |
