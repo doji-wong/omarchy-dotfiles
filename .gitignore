@@ -12,6 +12,7 @@ __pycache__/
 *.pyc
 node_modules/
 .cache/
+graphify-out/
 
 # Secrets & credentials (never commit)
 .env

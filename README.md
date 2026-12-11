@@ -2,10 +2,13 @@
 
 My [Omarchy](https://omarchy.org/) (Arch Linux + Hyprland) config backup. Tested on Omarchy `4.6.1-1`.
 
+![Desktop setup with Notch, Desktop Widgets, and macOS Style Dock](assets/desktop.png)
+
 Includes:
 - Omarchy Rise Bar (Notch)
 - Desktop Widgets (`doji.desktop-widgets` and `riseAppearance`)
-- Omarchy plugins (custom `doji.*` plugins and patched third-party plugins)
+- Docks (`macos.dock` and `arcdock`)
+- Omarchy plugins (custom `doji.*` plugins and third-party plugins)
 - Themes (`rise-dark`, `rise-light`, `mechanoonna`, plus `hinterlands` via git)
 - Omarchy shell config and hooks
 - Hyprland config
@@ -13,6 +16,76 @@ Includes:
 - Package lists (`pacman`, AUR, Flatpak)
 
 You can install everything or pick only the parts you want.
+
+## Highlights
+
+### Notch
+
+![Notch bar](assets/notch.png)
+
+- Compact top-center Quickshell bar with workspace dots and live AI agent status
+- Built-in panels for audio, Bluetooth, Wi-Fi, brightness, power profile, weather, calendar, media, notifications, Arch updates, and AI usage
+- Hardware modules for Akko keyboard battery and Soundcore Q20i headset
+- Syncs colors automatically when you switch Omarchy themes
+
+### Desktop Widgets
+
+![Desktop Widgets](assets/desktop-widgets.png)
+
+- Clock, calendar, weather, and media player cards
+- AI usage and rate-limit cards for Claude, Antigravity, and Codex (5h and weekly windows with reset countdowns)
+- GitHub contribution grid and activity radar, plus Obsidian vault support
+- Glass and accent styling shared with Notch through `riseAppearance`
+
+### Dock
+
+![macOS Style Dock](assets/dock.png)
+
+- **`macos.dock`** (active): floating bottom dock with pinned apps, running indicators, hover window previews, Alt+Tab switcher, custom icon overrides, and Downloads/Trash
+- **`io.github.claudsondouglas.arcdock`** (included): alternative dock with hover magnification
+
+<details>
+<summary>Arc Dock preview</summary>
+
+![Arc Dock preview](omarchy/plugins/io.github.claudsondouglas.arcdock/preview.png)
+
+</details>
+
+### Plugins
+
+| Plugin | Features |
+| --- | --- |
+| `doji.desktop-widgets` | Clock, calendar, weather, music, GitHub stats, Obsidian, and AI usage cards |
+| `riseAppearance` | Shared glass and accent styling for Notch and Desktop Widgets |
+| `macos.dock` | Floating macOS-style dock with pinning, window previews, and custom icons |
+| `io.github.claudsondouglas.arcdock` | Alternative Arc-style dock with magnification |
+| `aspi` | Local desktop-control and coding-agent Cowork panel (`Super + Shift + A`) |
+| `doji.agents` / `doji.agents-v2` | Bar panel showing Antigravity, Claude Code, Codex, and Fireworks rate limits and token usage |
+| `doji.menu` | Custom Spotlight-style Omarchy menu |
+| `doji.notifications` / `doji.notifications-service` | Custom notification center and bell widget |
+| `doji.akko` | Akko 5075B Plus keyboard battery and status widget |
+| `doji.soundcore-q20i` | Soundcore Q20i headset battery and mode widget |
+| `dorneles.convert-orb` | Radial menu for converting files between formats |
+| `io.github.thisisgm.flea-shelf` | Quick file shelf bar widget |
+| `jankeesvw.github-build-monitor` | GitHub Actions commit build status in the bar |
+| `touchbar-coding.agent` | Coding-agent status and usage mascot |
+
+<details>
+<summary>Plugin previews (My Agents, Morph, GitHub Build Monitor)</summary>
+
+**My Agents (`doji.agents`)**
+
+![My Agents walkthrough](omarchy/plugins/doji.agents/assets/walkthrough.gif)
+
+**Morph (`dorneles.convert-orb`)**
+
+![Morph convert orb preview](omarchy/plugins/dorneles.convert-orb/preview.png)
+
+**GitHub Build Monitor (`jankeesvw.github-build-monitor`)**
+
+![GitHub Build Monitor panel](omarchy/plugins/jankeesvw.github-build-monitor/screenshots/panel.png)
+
+</details>
 
 ## Full install
 
@@ -134,24 +207,7 @@ omarchy plugin enable "$PLUGIN"
 omarchy restart shell
 ```
 
-Included plugins in `omarchy/plugins/`:
-
-| Plugin | What it does |
-| --- | --- |
-| `doji.desktop-widgets` | Desktop widgets (clock, calendar, weather, music, GitHub, Obsidian, AI usage) |
-| `riseAppearance` | Shared glass/accent styling for Rise Bar and Desktop Widgets |
-| `macos.dock` | macOS-style dock |
-| `io.github.claudsondouglas.arcdock` | Arc Dock |
-| `aspi` | Aspi panel/service |
-| `doji.menu` | Custom Omarchy menu |
-| `doji.notifications` / `doji.notifications-service` | Custom notifications |
-| `doji.agents` / `doji.agents-v2` | AI agent usage bar widgets |
-| `doji.akko` | Akko keyboard battery/status widget |
-| `doji.soundcore-q20i` | Soundcore Q20i headset widget |
-| `dorneles.convert-orb` | Morph / Convert Orb |
-| `io.github.thisisgm.flea-shelf` | Flea Shelf |
-| `jankeesvw.github-build-monitor` | GitHub Actions build monitor |
-| `touchbar-coding.agent` | Touchbar coding agent widget |
+See the [Plugins](#plugins) table above for the full list of included plugins in `omarchy/plugins/`.
 
 ### 4. Themes
 
