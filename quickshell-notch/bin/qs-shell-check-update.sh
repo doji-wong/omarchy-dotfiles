@@ -56,6 +56,12 @@ is_commit_hash() {
   [[ "$1" =~ ^[0-9a-f]{40}$ || "$1" =~ ^[0-9a-f]{64}$ ]]
 }
 
+# Notch is updated through the dotfiles repo. Clear any old update badge.
+if [ -f "$DEST/.qsrise" ] && [ "$(cat "$DEST/.qsrise")" = Notch ]; then
+  clear_state
+  exit 0
+fi
+
 # Installed payload (.qsrise marker; legacy installs without it fall back to V1).
 ver="V1"
 [ -f "$DEST/.qsrise" ] && ver="$(tr -d '[:space:]' < "$DEST/.qsrise")"

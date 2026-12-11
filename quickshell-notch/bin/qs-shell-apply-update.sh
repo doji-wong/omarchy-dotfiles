@@ -22,6 +22,10 @@ set -euo pipefail
 REPO="${QS_SHELL_REPO:-$HOME/.local/share/quickshell-dots}"
 DEST="${QS_SHELL_DEST:-$HOME/.config/quickshell/bar}"
 [ "$DEST" != "/" ] && DEST="${DEST%/}"
+if [ -f "$DEST/.qsrise" ] && [ "$(cat "$DEST/.qsrise")" = Notch ]; then
+  printf 'Update Notch through the omarchy-dotfiles repo.\n' >&2
+  exit 1
+fi
 STATE_DIR="$HOME/.cache/qs-shell"
 STATE="$STATE_DIR/update-available.json"
 PROGRESS_STATE="${QS_SHELL_PROGRESS_STATE:-$STATE_DIR/apply-status.json}"

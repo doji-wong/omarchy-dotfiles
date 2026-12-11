@@ -51,7 +51,7 @@ All commands below assume you already cloned the repo and are inside `~/omarchy-
 
 ### 1. Omarchy Rise Bar (Notch)
 
-Installs the Quickshell Rise Bar (Notch), `qs-barctl`, `~/.config/notch/settings.toml`, the boot and theme hooks, and Notch preferences.
+Installs the Quickshell Rise Bar (Notch), `qs-barctl`, `~/.config/notch/settings.toml`, the boot and theme hooks, and Notch preferences. To update Notch, pull the latest changes and run the install command again.
 
 ```bash
 ./restore.sh --only notch
