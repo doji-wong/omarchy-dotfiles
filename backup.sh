@@ -83,7 +83,7 @@ OMARCHY_THEME="$(omarchy theme current 2>/dev/null | head -n 1 || echo '')"
 } | write_file "$REPO_DIR/manifests/omarchy-state.env"
 
 if command -v omarchy >/dev/null 2>&1; then
-  omarchy plugin list 2>/dev/null | grep -vE '^(aspi|macos\.dock)[[:space:]]' | write_file "$REPO_DIR/manifests/plugins-state.tsv" || true
+  omarchy plugin list 2>/dev/null | grep -vE '^(aspi|macos\.dock|doji\.akko|doji\.soundcore-q20i)[[:space:]]' | write_file "$REPO_DIR/manifests/plugins-state.tsv" || true
 fi
 
 # 2. Omarchy core configs
@@ -145,7 +145,7 @@ if [[ -d "$HOME_DIR/.config/omarchy/plugins" ]]; then
     for existing in "$REPO_DIR/omarchy/plugins"/*; do
       [[ -e "$existing" ]] || continue
       ename="$(basename "$existing")"
-      if [[ ! -e "$HOME_DIR/.config/omarchy/plugins/$ename" || "$ename" == "graphify-out" || "$ename" == "aspi" || "$ename" == "macos.dock" ]]; then
+      if [[ ! -e "$HOME_DIR/.config/omarchy/plugins/$ename" || "$ename" == "graphify-out" || "$ename" == "aspi" || "$ename" == "macos.dock" || "$ename" == "doji.akko" || "$ename" == "doji.soundcore-q20i" ]]; then
         rm -rf "$existing"
       fi
     done
@@ -154,7 +154,7 @@ if [[ -d "$HOME_DIR/.config/omarchy/plugins" ]]; then
   for plugin in "$HOME_DIR/.config/omarchy/plugins"/*; do
     [[ -e "$plugin" ]] || continue
     pname="$(basename "$plugin")"
-    [[ "$pname" == "graphify-out" || "$pname" == "aspi" || "$pname" == "macos.dock" ]] && continue
+    [[ "$pname" == "graphify-out" || "$pname" == "aspi" || "$pname" == "macos.dock" || "$pname" == "doji.akko" || "$pname" == "doji.soundcore-q20i" ]] && continue
     [[ -d "$plugin" ]] || continue
 
     if [[ -d "$plugin/.git" ]]; then

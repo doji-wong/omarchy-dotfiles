@@ -86,6 +86,42 @@ Item {
         return c
     }
 
+    readonly property bool hasAkko: {
+        if (akkoConnected || akkoBtPaired) return true
+        if (akkoInterfaces && ((akkoInterfaces.wired && akkoInterfaces.wired.present)
+            || (akkoInterfaces.wireless_24g && akkoInterfaces.wireless_24g.present))) return true
+        for (var i = 0; i < devices.length; i++) {
+            if (/akko|5075|v3151/i.test(String(devices[i].name || ""))) return true
+        }
+        return false
+    }
+    readonly property bool hasSoundcore: scConnected || scFallbackMac !== ""
+    readonly property bool hasDs4: {
+        if (ds4Connected || ds4BtPaired || ds4UsbPresent) return true
+        for (var i = 0; i < devices.length; i++) {
+            if (/wireless controller|dualshock/i.test(String(devices[i].name || ""))) return true
+        }
+        return false
+    }
+    readonly property bool hasAnyDriverDevice: hasAkko || hasSoundcore || hasDs4
+
+    function deviceIconName(dev) {
+        if (!dev) return "bluetooth"
+        var ic = String(dev.icon || "").toLowerCase()
+        var nm = String(dev.name || "").toLowerCase()
+        if (ic.indexOf("headset") !== -1 || ic.indexOf("headphone") !== -1 || /headphone|headset|buds|airpod|soundcore|sony wh|sony wf|q20i|earbud/i.test(nm))
+            return "headphones"
+        if (ic.indexOf("audio") !== -1 || /speaker|jbl|bose|marshall|soundbar/i.test(nm))
+            return "speaker"
+        if (ic.indexOf("keyboard") !== -1 || /keyboard|akko|keychron|hhkb|5075/i.test(nm))
+            return "keyboard"
+        if (ic.indexOf("mouse") !== -1 || /mouse|mx master|logi|viper|deathadder/i.test(nm))
+            return "mouse"
+        if (ic.indexOf("gaming") !== -1 || ic.indexOf("joystick") !== -1 || /controller|dualshock|dualsense|xbox|gamepad|pro controller/i.test(nm))
+            return "sports_esports"
+        return dev.connected ? "bluetooth_connected" : "bluetooth"
+    }
+
     function driverTagForDevice(dev) {
         if (!dev) return null
         var mac = String(dev.mac || "").toUpperCase()
@@ -151,10 +187,15 @@ Item {
             "  conn=$(bluetoothctl devices Connected 2>/dev/null | awk '{print $2}'); " +
             "  paired=$(bluetoothctl devices Paired 2>/dev/null | awk '{print $2}'); " +
             "  bluetoothctl devices 2>/dev/null | while read -r _ mac rest; do " +
-            "    c=0; p=0; " +
+            "    c=0; p=0; bat=''; icon=''; " +
             "    printf '%s\\n' \"$conn\"   | grep -qx \"$mac\" && c=1; " +
             "    printf '%s\\n' \"$paired\" | grep -qx \"$mac\" && p=1; " +
-            "    echo \"$c|$p|$mac|$rest\"; " +
+            "    if [ \"$c\" = \"1\" ] || [ \"$p\" = \"1\" ]; then " +
+            "      info=$(bluetoothctl info \"$mac\" 2>/dev/null); " +
+            "      bat=$(printf '%s\\n' \"$info\" | sed -n 's/.*Battery Percentage:.*(\\([0-9]\\+\\)).*/\\1/p' | head -n1); " +
+            "      icon=$(printf '%s\\n' \"$info\" | awk '/^[[:space:]]*Icon:/ {print $2; exit}'); " +
+            "    fi; " +
+            "    echo \"$c|$p|$bat|$icon|$mac|$rest\"; " +
             "  done; " +
             "else echo OFF; fi"
         ]
@@ -166,13 +207,19 @@ Item {
                 var devs = []
                 for (var i = 1; i < lines.length; i++) {
                     var parts = lines[i].split("|")
-                    if (parts.length < 4) continue
-                    var name = parts.slice(3).join("|").trim()
-                    if (!name || name === parts[2]) name = parts[2]
+                    if (parts.length < 6) continue
+                    var batStr = parts[2].trim()
+                    var batVal = batStr !== "" && !isNaN(Number(batStr)) ? Number(batStr) : null
+                    var iconVal = parts[3].trim()
+                    var macVal = parts[4].trim()
+                    var name = parts.slice(5).join("|").trim()
+                    if (!name || name === macVal) name = macVal
                     devs.push({
                         connected: parts[0] === "1",
                         paired:    parts[1] === "1",
-                        mac:       parts[2],
+                        battery:   batVal,
+                        icon:      iconVal,
+                        mac:       macVal,
                         name:      name
                     })
                 }
@@ -2723,40 +2770,47 @@ Item {
                     spacing: 3
 
                     Repeater {
-                        model: [
-                            {
+                        model: {
+                            var tabs = [{
                                 id: "all",
                                 label: "All",
                                 badge: "",
                                 dotColor: btView.btOn ? btView.btAccent : drawer.subMuted,
                                 showDot: false
-                            },
-                            {
-                                id: "akko",
-                                label: "AKKO 5075B+",
-                                badge: btView.akkoConnected && btView.akkoBattery !== null ? (btView.akkoBattery + "%") : "",
-                                dotColor: btView.akkoConnected
-                                    ? (btView.akkoConnType === "bluetooth" ? btView.btAccent : drawer.liveGreen)
-                                    : drawer.subMuted,
-                                showDot: true
-                            },
-                            {
-                                id: "soundcore",
-                                label: "Soundcore Q20i",
-                                badge: btView.scBatteryText,
-                                dotColor: btView.scConnected ? btView.btAccent : drawer.subMuted,
-                                showDot: true
-                            },
-                            {
-                                id: "ds4",
-                                label: "DS4",
-                                badge: btView.ds4BatteryText,
-                                dotColor: btView.ds4Connected
-                                    ? (btView.ds4ConnType === "usb" ? drawer.liveGreen : btView.ds4Accent)
-                                    : drawer.subMuted,
-                                showDot: true
+                            }]
+                            if (btView.hasAkko) {
+                                tabs.push({
+                                    id: "akko",
+                                    label: "AKKO 5075B+",
+                                    badge: btView.akkoConnected && btView.akkoBattery !== null ? (btView.akkoBattery + "%") : "",
+                                    dotColor: btView.akkoConnected
+                                        ? (btView.akkoConnType === "bluetooth" ? btView.btAccent : drawer.liveGreen)
+                                        : drawer.subMuted,
+                                    showDot: true
+                                })
                             }
-                        ]
+                            if (btView.hasSoundcore) {
+                                tabs.push({
+                                    id: "soundcore",
+                                    label: "Soundcore Q20i",
+                                    badge: btView.scBatteryText,
+                                    dotColor: btView.scConnected ? btView.btAccent : drawer.subMuted,
+                                    showDot: true
+                                })
+                            }
+                            if (btView.hasDs4) {
+                                tabs.push({
+                                    id: "ds4",
+                                    label: "DS4",
+                                    badge: btView.ds4BatteryText,
+                                    dotColor: btView.ds4Connected
+                                        ? (btView.ds4ConnType === "usb" ? drawer.liveGreen : btView.ds4Accent)
+                                        : drawer.subMuted,
+                                    showDot: true
+                                })
+                            }
+                            return tabs
+                        }
                         delegate: Rectangle {
                             required property var modelData
                             readonly property bool active: btView.subTab === modelData.id
@@ -2934,8 +2988,9 @@ Item {
             spacing: 10
             visible: btView.subTab === "all"
 
-            // Supported Driver Plugins Bento Row (always visible, even when BT radio is Off)
+            // Supported Driver Plugins Bento Row (auto-shown only when matching hardware is detected/paired)
             RowLayout {
+                visible: btView.hasAnyDriverDevice
                 Layout.fillWidth: true
                 Layout.fillHeight: false
                 Layout.preferredHeight: 144
@@ -2946,6 +3001,7 @@ Item {
                 // Driver Plugin 1: AKKO 5075B Plus
                 Rectangle {
                     id: akkoDriverCard
+                    visible: btView.hasAkko
                     readonly property color accentCol: !btView.akkoConnected
                         ? drawer.muted
                         : (btView.akkoConnType === "bluetooth" ? btView.btAccent : drawer.liveGreen)
@@ -3139,6 +3195,7 @@ Item {
                 // Driver Plugin 2: Soundcore Q20i
                 Rectangle {
                     id: scDriverCard
+                    visible: btView.hasSoundcore
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 14
@@ -3366,6 +3423,7 @@ Item {
                 // Driver Plugin 3: Sony DualShock 4
                 Rectangle {
                     id: ds4DriverCard
+                    visible: btView.hasDs4
                     readonly property color accentCol: !btView.ds4Connected
                         ? drawer.muted
                         : btView.ds4Accent
@@ -3697,7 +3755,7 @@ Item {
 
                                             IconText {
                                                 anchors.centerIn: parent
-                                                text: IconMap.icon(devCard.modelData.connected ? "bluetooth_connected" : "bluetooth")
+                                                text: IconMap.icon(btView.deviceIconName(devCard.modelData))
                                                 font.pixelSize: 15
                                                 color: devCard.modelData.connected ? btView.btAccent : drawer.ink
                                             }
@@ -3757,9 +3815,14 @@ Item {
                                             Text {
                                                 Layout.fillWidth: true
                                                 textFormat: Text.PlainText
-                                                text: devCard.modelData.connected
-                                                    ? "Connected"
-                                                    : (devCard.modelData.paired ? "Paired · Tap to connect" : "Available · Pair & connect")
+                                                text: {
+                                                    var bat = (devCard.modelData.battery !== undefined && devCard.modelData.battery !== null)
+                                                        ? (" · " + devCard.modelData.battery + "%") : ""
+                                                    if (devCard.modelData.connected) return "Connected" + bat
+                                                    return devCard.modelData.paired
+                                                        ? ("Paired" + bat + " · Tap to connect")
+                                                        : "Available · Pair & connect"
+                                                }
                                                 color: devCard.modelData.connected ? btView.btAccent : drawer.muted
                                                 font.family: "Adwaita Sans"
                                                 font.pixelSize: 10

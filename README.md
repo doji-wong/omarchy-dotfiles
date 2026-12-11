@@ -29,7 +29,7 @@ You can install everything or pick only the parts you want.
 
 - Compact top-center Quickshell bar with hover-to-expand Overview bento grid, workspace dots, and live AI agent status
 - Built-in panels for AI usage, audio, Bluetooth, Wi-Fi, brightness, power profile, weather, calendar, media, notifications, Arch updates, and Settings
-- Hardware modules for Akko keyboard battery and Soundcore Q20i headset
+- Dynamic Bluetooth panel with generic battery readouts for any paired device, plus auto-detected vendor controls when supported hardware (Akko 5075B+, Soundcore Q20i, DualShock 4) is connected or paired
 - Syncs colors automatically when you switch Omarchy themes
 
 ### Desktop Widgets
@@ -58,8 +58,6 @@ You can install everything or pick only the parts you want.
 | `doji.agents` / `doji.agents-v2` | Bar panel showing Antigravity, Claude Code, Codex, and Fireworks rate limits and token usage |
 | `doji.menu` | Custom floating search and command launcher for Omarchy |
 | `doji.notifications` / `doji.notifications-service` | Custom notification center and bell widget |
-| `doji.akko` | Akko 5075B Plus keyboard battery and status widget |
-| `doji.soundcore-q20i` | Soundcore Q20i headset battery and mode widget |
 | `dorneles.convert-orb` | Radial menu for converting files between formats |
 | `io.github.thisisgm.flea-shelf` | Quick file shelf bar widget |
 | `jankeesvw.github-build-monitor` | GitHub Actions commit build status in the bar |
