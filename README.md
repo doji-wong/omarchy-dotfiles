@@ -21,10 +21,12 @@ You can install everything or pick only the parts you want.
 
 ### Notch
 
-![Notch bar](assets/notch.png)
+![Notch walkthrough](assets/notch-walkthrough.gif)
 
-- Compact top-center Quickshell bar with workspace dots and live AI agent status
-- Built-in panels for audio, Bluetooth, Wi-Fi, brightness, power profile, weather, calendar, media, notifications, Arch updates, and AI usage
+*[Download full 60fps MP4 walkthrough](assets/notch-walkthrough.mp4)*
+
+- Compact top-center Quickshell bar with hover-to-expand Overview bento grid, workspace dots, and live AI agent status
+- Built-in panels for AI usage, audio, Bluetooth, Wi-Fi, brightness, power profile, weather, calendar, media, notifications, Arch updates, and Settings
 - Hardware modules for Akko keyboard battery and Soundcore Q20i headset
 - Syncs colors automatically when you switch Omarchy themes
 
