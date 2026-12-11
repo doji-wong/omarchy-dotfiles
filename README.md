@@ -32,9 +32,9 @@ Clock, calendar, weather, media, GitHub stats, Obsidian, and AI usage cards for 
 
 ## Dock
 
-![Floating glass Dock](assets/dock.png)
+![Floating glass Dock demo](assets/dock-demo.gif)
 
-Floating bottom glass dock (`io.github.claudsondouglas.arcdock`) with hover magnification, monochrome icons, and Trash.
+Floating bottom glass dock (`io.github.claudsondouglas.arcdock`) with hover magnification, monochrome icons, and Trash. ([MP4](assets/dock-demo.mp4))
 
 ## Install
 
