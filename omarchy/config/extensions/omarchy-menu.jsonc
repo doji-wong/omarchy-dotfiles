@@ -30,11 +30,6 @@
   "input-focus-recover": {
     "label": "Recover keyboard and clicks",
     "description": "Close custom bar popups and leave bar editing mode",
-    "action": "qs ipc -p /home/doji/.config/quickshell/bar/shell.qml call panel closeAll"
-  },
-  "input-focus-capture": {
-    "label": "Capture input focus",
-    "description": "Temporary read-only diagnostic for blocked typing and clicks",
-    "action": "bash /home/doji/.local/state/input-focus-investigation/capture.sh"
+    "action": "qs ipc -p \"$HOME/.config/quickshell/bar/shell.qml\" call panel closeAll"
   }
 }

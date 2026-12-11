@@ -15,7 +15,7 @@ source "$OMARCHY_PATH/default/bash/rc"
 
 
 # Added by Antigravity CLI installer
-export PATH="/home/doji/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
 
 # Show a compact system summary when opening an interactive terminal.
 if [[ -t 1 && ${TERM:-} != dumb ]] && command -v fastfetch &>/dev/null; then

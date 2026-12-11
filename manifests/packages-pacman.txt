@@ -1,6 +1,5 @@
 aether
 alsa-utils
-amd-ucode
 antigravity-cli
 asdcontrol
 base
@@ -95,18 +94,12 @@ lazygit
 less
 lib32-gamemode
 lib32-mangohud
-lib32-nvidia-utils
 libpulse
 libreoffice-fresh
-libva-nvidia-driver
 libvips
 libyaml
 limine
 linux-firmware
-linux-omarchy
-linux-omarchy-headers
-linux-omarchy-nvidia-open
-linux-omarchy-xpadneo
 llvm
 localsend
 lua51
@@ -128,7 +121,6 @@ noto-fonts-emoji
 nss-mdns
 ntfs-3g
 ntfsprogs
-nvidia-utils
 nwg-displays
 obsidian
 obs-studio

@@ -3548,7 +3548,7 @@ Item {
 
     Process {
         id: akkoReadProc
-        command: ["/home/doji/.local/bin/akko", "status", "--json"]
+        command: [Quickshell.env("HOME") + "/.local/bin/akko", "status", "--json"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var raw = this.text.trim()
@@ -3590,7 +3590,7 @@ Item {
 
     Process {
         id: ds4ReadProc
-        command: ["/home/doji/.local/bin/ds4", "status", "--json"]
+        command: [Quickshell.env("HOME") + "/.local/bin/ds4", "status", "--json"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var raw = this.text.trim()

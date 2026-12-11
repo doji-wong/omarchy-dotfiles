@@ -34,7 +34,7 @@ Panel {
 
   function setRgb(mode, color, brightness, speed, rainbow) {
     if (actionProc.running) return
-    var cmd = ["/home/doji/.local/bin/akko", "rgb"]
+    var cmd = [Quickshell.env("HOME") + "/.local/bin/akko", "rgb"]
     if (mode !== undefined && mode !== null) { cmd.push("-m"); cmd.push(String(mode)) }
     if (color !== undefined && color !== null) { cmd.push("-c"); cmd.push(String(color)) }
     if (brightness !== undefined && brightness !== null) { cmd.push("-b"); cmd.push(String(brightness)) }
@@ -46,7 +46,7 @@ Panel {
 
   function setSide(mode, color, brightness, speed, rainbow) {
     if (actionProc.running) return
-    var cmd = ["/home/doji/.local/bin/akko", "side"]
+    var cmd = [Quickshell.env("HOME") + "/.local/bin/akko", "side"]
     if (mode !== undefined && mode !== null) { cmd.push("-m"); cmd.push(String(mode)) }
     if (color !== undefined && color !== null) { cmd.push("-c"); cmd.push(String(color)) }
     if (brightness !== undefined && brightness !== null) { cmd.push("-b"); cmd.push(String(brightness)) }
@@ -73,7 +73,7 @@ Panel {
 
   Process {
     id: queryProc
-    command: ["/home/doji/.local/bin/akko", "status", "--json"]
+    command: [Quickshell.env("HOME") + "/.local/bin/akko", "status", "--json"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: function() {

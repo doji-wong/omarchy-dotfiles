@@ -809,7 +809,7 @@ Item {
 
         function runAkkoCmd(subcmd, mode, brightness, rainbow) {
             if (akkoActionProc.running || !hidLightingReady) return
-            var cmd = ["/home/doji/.local/bin/akko", subcmd]
+            var cmd = [Quickshell.env("HOME") + "/.local/bin/akko", subcmd]
             if (mode !== undefined && mode !== null) { cmd.push("-m"); cmd.push(String(mode)) }
             if (brightness !== undefined && brightness !== null) { cmd.push("-b"); cmd.push(String(brightness)) }
             if (rainbow === true) cmd.push("-r")
@@ -1834,7 +1834,7 @@ Item {
 
         function runDs4(args) {
             if (ds4CmdProc.running) return
-            ds4CmdProc.command = ["/home/doji/.local/bin/ds4"].concat(args)
+            ds4CmdProc.command = [Quickshell.env("HOME") + "/.local/bin/ds4"].concat(args)
             ds4CmdProc.running = true
         }
 

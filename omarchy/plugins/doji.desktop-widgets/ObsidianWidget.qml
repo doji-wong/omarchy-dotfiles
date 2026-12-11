@@ -1170,7 +1170,7 @@ WidgetCard {
           hoverEnabled: true
           cursorShape: Qt.PointingHandCursor
           onClicked: {
-            Quickshell.execDetached(["bash", "-c", "cd /home/doji/Documents/Vault/to-do && exec xdg-terminal-exec agy"])
+            Quickshell.execDetached(["bash", "-c", "cd \"$HOME/Documents/Vault/to-do\" && exec xdg-terminal-exec agy"])
           }
         }
       }

@@ -161,6 +161,28 @@ if (( DO_HYPR && ! DRY_RUN && ! SKIP_MONITORS && ! AUTO_YES && ! CUSTOM_TARGET )
   fi
 fi
 
+# 0. Omarchy preflight check (skip for --only terminal or --target-home tests)
+NEEDS_OMARCHY=$(( DO_THEMES || DO_OMARCHY_CORE || DO_PLUGINS || DO_DESKTOP_WIDGETS || DO_RISE_BAR || DO_HYPR || ${#SINGLE_PLUGINS[@]} > 0 ))
+if (( NEEDS_OMARCHY && ! CUSTOM_TARGET )); then
+  if ! command -v omarchy >/dev/null 2>&1 && [[ ! -d /usr/share/omarchy ]]; then
+    warn "Omarchy does not appear to be installed on this machine."
+    warn "Hyprland Lua configs, Notch, Desktop Widgets, and plugins require Omarchy 4.x."
+    warn "For non-Omarchy Linux systems, use: ./restore.sh --only terminal"
+    if (( ! DRY_RUN && ! AUTO_YES )); then
+      if [[ -t 0 ]]; then
+        read -r -p "Continue anyway? [y/N]: " omarchy_ans
+        case "${omarchy_ans,,}" in
+          y|yes) ;;
+          *) echo "Aborted."; exit 1 ;;
+        esac
+      else
+        echo "Aborted (re-run with --yes to force on non-Omarchy systems)." >&2
+        exit 1
+      fi
+    fi
+  fi
+fi
+
 # 1. Pre-flight backup of existing configs that will be touched
 PRE_BACKUP_DIR="$TARGET_HOME/.config-pre-restore-$(date '+%Y%m%d-%H%M%S')"
 log "Creating pre-flight backup at $PRE_BACKUP_DIR (if existing configs are present)..."
@@ -296,6 +318,43 @@ if (( DO_DESKTOP_WIDGETS )); then
       run_cmd cp -a "$REPO_DIR/quickshell-notch/state/$wf" "$TARGET_HOME/.local/state/omarchy/$wf"
     fi
   done
+  # Auto-map desktop-widgets.json monitor names to the current primary monitor if DP-2/HDMI-A-1 aren't present
+  if (( ! DRY_RUN && ! CUSTOM_TARGET )) && [[ -f "$TARGET_HOME/.local/state/omarchy/desktop-widgets.json" ]] && command -v hyprctl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+    python3 - "$TARGET_HOME/.local/state/omarchy/desktop-widgets.json" <<'PYEOF' || true
+import json, subprocess, sys
+cfg_path = sys.argv[1]
+try:
+    monitors = json.loads(subprocess.check_output(["hyprctl", "monitors", "-j"], stderr=subprocess.DEVNULL))
+except Exception:
+    sys.exit(0)
+if not monitors:
+    sys.exit(0)
+names = {m.get("name") for m in monitors if m.get("name")}
+primary = next((m["name"] for m in monitors if m.get("focused") and m.get("name")), monitors[0].get("name"))
+if not primary:
+    sys.exit(0)
+with open(cfg_path, "r", encoding="utf-8") as f:
+    data = json.load(f)
+changed = False
+if data.get("aiScreen") and data["aiScreen"] not in names:
+    data["aiScreen"] = primary
+    changed = True
+for extra in data.get("aiExtras", []):
+    if isinstance(extra, dict) and extra.get("screen") and extra["screen"] not in names:
+        extra["screen"] = primary
+        changed = True
+for key in ("clock", "calendar", "github", "weather", "music", "obsidian"):
+    entry = data.get(key)
+    if isinstance(entry, dict) and entry.get("screen") and entry["screen"] not in names:
+        entry["screen"] = primary
+        changed = True
+if changed:
+    with open(cfg_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+    print(f"==> Mapped Desktop Widgets screens to active monitor: {primary}")
+PYEOF
+  fi
   if [[ -f "$REPO_DIR/quickshell-notch/state/ai-widget.json" ]]; then
     run_cmd cp -a "$REPO_DIR/quickshell-notch/state/ai-widget.json" "$TARGET_HOME/.local/state/quickshell-rise/ai-widget.json"
   fi
@@ -367,7 +426,12 @@ fi
 # 9. Terminal, shell & dev tool configs
 if (( DO_TERMINAL )) && [[ -d "$REPO_DIR/home" ]]; then
   log "Restoring terminal, shell, and dev tool configs..."
-  "${RSYNC_ARGS[@]}" "$REPO_DIR/home/" "$TARGET_HOME/"
+  HOME_RSYNC=("${RSYNC_ARGS[@]}")
+  if [[ -f "$TARGET_HOME/.config/git/config" ]]; then
+    log "Preserving existing $TARGET_HOME/.config/git/config (keeping your Git identity)"
+    HOME_RSYNC+=(--exclude='.config/git/config')
+  fi
+  "${HOME_RSYNC[@]}" "$REPO_DIR/home/" "$TARGET_HOME/"
 fi
 
 # 10. Re-apply Omarchy state & reload (only on live $HOME)

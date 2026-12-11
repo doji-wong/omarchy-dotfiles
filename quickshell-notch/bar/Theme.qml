@@ -2607,7 +2607,7 @@ Item {
 
     Process {
         id: usbHubReadProc
-        command: ["/home/doji/.local/bin/usb-hub-ctl", "status", "--json"]
+        command: [Quickshell.env("HOME") + "/.local/bin/usb-hub-ctl", "status", "--json"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var raw = String(this.text || "").trim()
@@ -2656,7 +2656,7 @@ Item {
 
     Process {
         id: akkoReadProc
-        command: ["/home/doji/.local/bin/akko", "status", "--json"]
+        command: [Quickshell.env("HOME") + "/.local/bin/akko", "status", "--json"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var raw = String(this.text || "").trim()
