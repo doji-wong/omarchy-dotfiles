@@ -1,6 +1,6 @@
 .pragma library
 
-// Safe, zero-dependency recursive-descent math evaluator for Spotlight-style
+// Safe, zero-dependency recursive-descent math evaluator for quick launcher
 // inline calculations. Supports arithmetic, percentages ("15% of 240",
 // "200 + 15%"), implicit multiplication ("2(3+4)", "2pi"), common math
 // functions, and constants. Returns { expression, value, rawValue } or null.
@@ -211,7 +211,7 @@ function evaluate(rawInput) {
       var rightInfo = parseTermWithPercent();
       if (rightInfo === null) return null;
       if (rightInfo.isPercent) {
-        // Spotlight behavior: 200 + 15% = 230, 200 - 15% = 170
+        // Percentage offset behavior: 200 + 15% = 230, 200 - 15% = 170
         left = t.value === "+" ? left + left * rightInfo.value : left - left * rightInfo.value;
       } else {
         left = t.value === "+" ? left + rightInfo.value : left - rightInfo.value;

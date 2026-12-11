@@ -312,7 +312,7 @@ Item {
                 Item { Layout.fillHeight: true; Layout.preferredWidth: 1 }
             }
 
-            // ── Right Column: Centered Track Info, Waveform, Apple Scrubber, Full Transport ──
+            // ── Right Column: Centered Track Info, Waveform, Thin Scrubber, Full Transport ──
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -403,7 +403,7 @@ Item {
                     }
                 }
 
-                // Apple-Style Thin Scrubber with Thumb Dot + Timestamps
+                // Thin Scrubber with Thumb Dot + Timestamps
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4

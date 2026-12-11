@@ -2233,7 +2233,7 @@ Item {
     property bool   weatherImperial: false   // false = °C / km·h, true = °F / mph
     property bool   clock12h:        false   // false = 24h, true = 12h (AM/PM)
 
-    // ── V3 macOS Notch (hardware cutout + Dynamic Island / Bento drawer) ──
+    // ── V3 Notch (top-bezel cutout + Bento drawer) ──
     property bool   notchExpandOnHover: true
     property bool   notchPitchBlack: false
     property bool   notchExpanded: false

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "id": "doji.menu",
-  "name": "Spotlight menu",
+  "name": "Doji Menu",
   "version": "1.0.0",
   "author": "Omarchy",
-  "description": "Spotlight-style Omarchy command menu",
+  "description": "Floating search and command launcher for Omarchy",
   "kinds": [
     "menu",
     "bar-widget"

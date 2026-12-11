@@ -19,7 +19,7 @@ PanelWindow {
     readonly property bool compactShell: true
     readonly property int shellOuterMargin: 5
     readonly property int shellRadius: 0
-    // Authentic macOS notch geometry: concave top bezel ears curving into
+    // Top bezel notch geometry: concave top bezel ears curving into
     // vertical side walls and rounded desktop-facing bottom corners.
     readonly property int notchFrameRadius: barSlot.root.v2NotchFrameRadius
     property real notchEarRadius: barSlot.root.notchExpanded ? 16 : 9
@@ -2084,7 +2084,7 @@ PanelWindow {
             }
         }
 
-        // Expanded macOS Bento Drawer (V1/V2 plugins, Focus & System)
+        // Expanded Notch Bento Drawer (V1/V2 plugins, Focus & System)
         // Lazy-loaded on hover/expand and unloaded 10s after collapse to save ~150+ MB idle RAM.
         Loader {
             id: notchDrawerLoader

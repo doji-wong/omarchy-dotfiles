@@ -621,7 +621,7 @@ Rectangle {
                 ? (card.root.storagePercent + "%")
                 : "—"
 
-            // 1x1 Compact Apple-Bento Telemetry: Hero CPU + Tick Equalizer + GPU/RAM/TEMP pills
+            // 1x1 Compact Bento Telemetry: Hero CPU + Tick Equalizer + GPU/RAM/TEMP pills
             ColumnLayout {
                 anchors.fill: parent
                 visible: !card.isWide && !card.isTall
@@ -1079,7 +1079,7 @@ Rectangle {
                 }
             }
 
-            // 1x1 Compact Apple-Bento Layout
+            // 1x1 Compact Bento Layout
             ColumnLayout {
                 anchors.fill: parent
                 visible: !card.isWide && !card.isTall
@@ -1931,7 +1931,7 @@ Rectangle {
                 }
             }
 
-            // 1x1 Compact Apple-Bento Layout
+            // 1x1 Compact Bento Layout
             RowLayout {
                 anchors.fill: parent
                 visible: !card.isWide && !card.isTall
@@ -1993,7 +1993,7 @@ Rectangle {
                 }
             }
 
-            // 2x1 Wide Layout (Apple Bento Music Card from attached reference)
+            // 2x1 Wide Layout (Bento Music Card)
             RowLayout {
                 anchors.fill: parent
                 visible: card.isWide
@@ -2323,7 +2323,7 @@ Rectangle {
                 }
             }
 
-            // 1x1 Compact Apple-Bento Layout
+            // 1x1 Compact Bento Layout
             RowLayout {
                 anchors.fill: parent
                 visible: !card.isWide && !card.isTall
@@ -5291,7 +5291,7 @@ Rectangle {
                         }
                     }
 
-                    // 5-block segmented battery bar (Apple Bento style)
+                    // 5-block segmented battery bar (Bento style)
                     Row {
                         visible: akkoBody.online && akkoBody.hasBat
                         spacing: 3

@@ -105,12 +105,12 @@ Item {
     Util.execDetached("omarchy-launch-browser " + Util.shellQuote(url))
   }
   onOpenedChanged: if (!opened) { deleteConfirmOpen = false; deleteTarget = null; calcCopiedValue = ""; currentCalcResult = null }
-  // macOS Tahoe Spotlight glass that follows the desktop's appearance. The
+  // Frosted glass command launcher that follows the desktop's appearance. The
   // Rise bar's dark-mode toggle switches the Omarchy theme (rise-dark /
   // rise-light), so the theme is the source of truth: its background decides
   // light vs dark, and its accent paints the selection. Everything rebinds
-  // live when the theme changes, no restart needed. The neutrals stay Apple's
-  // own so the menu keeps reading as macOS on any theme.
+  // live when the theme changes, no restart needed. The neutrals stay clean
+  // so the menu keeps its crisp glass look on any theme.
   ArcDock.ArcConfig { id: dockAppearance }
 
   function luminance(c) {
@@ -703,7 +703,7 @@ Item {
       currentRows.sort(searchSort)
       drilldownRows.sort(searchSort)
 
-      // Spotlight groups results: the best match as Top Hit, then apps,
+      // Group results: the best match as Top Hit, then apps,
       // then everything else, each group keeping its search order.
       var ranked = currentRows.concat(drilldownRows)
       var appRows = []
@@ -1214,7 +1214,7 @@ Item {
       onClicked: root.cancel()
     }
 
-    // The card is two pieces of glass, as in macOS Tahoe: a floating pill
+    // The card is two pieces of frosted glass: a floating pill
     // for the query, and a results panel that drops in under it.
     Item {
       id: card
@@ -1269,7 +1269,7 @@ Item {
             font.pixelSize: Style.space(22)
           }
 
-          // Scope token: the submenu being searched, the way Spotlight shows
+          // Scope token: the submenu being searched, shown inline as a pill
           // a category it has narrowed to. Backspace on an empty query leaves.
           Rectangle {
             id: scopeChip
@@ -1316,7 +1316,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, Math.max(0, barContent.width - startX - Style.space(4)))
             textFormat: Text.PlainText
-            text: root.filterText || (root.dmenuActive ? root.dmenuPrompt : (root.scopeTitle ? "Search" : "Spotlight Search"))
+            text: root.filterText || (root.dmenuActive ? root.dmenuPrompt : (root.scopeTitle ? "Search" : "Search..."))
             color: root.filterText ? root.foreground : root.placeholder
             font.family: root.textFamily
             font.pixelSize: Style.space(22)
@@ -1464,7 +1464,7 @@ Item {
                 readonly property bool hasIcon: row.icon.length > 0 || row.isApp
                 readonly property bool showDetail: (root.filterText || row.kind === "dmenu") && row.detail.length > 0
                 // Calc and dmenu subtext sit under the label; menu paths sit
-                // on the right, where macOS puts a result's kind or location.
+                // on the right, showing a result's kind or location.
                 readonly property bool detailBelow: row.isCalc || row.kind === "dmenu"
                 readonly property color textColor: row.hasCursor ? root.selectedText : root.foreground
                 readonly property color detailColor: row.hasCursor ? root.selectedDetail : root.secondary

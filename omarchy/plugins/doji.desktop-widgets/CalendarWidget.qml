@@ -103,7 +103,7 @@ WidgetCard {
     return cells
   }
 
-  // 1. Compact macOS Digital Today view ("today")
+  // 1. Compact Digital Today view ("today")
   Column {
     id: todayOnlyLayout
     visible: root.calendarStyle === "today"

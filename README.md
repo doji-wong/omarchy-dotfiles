@@ -4,7 +4,7 @@ My [Omarchy](https://omarchy.org/) (Arch Linux + Hyprland) dotfiles, tested on *
 
 > **Compatibility:** Notch, Desktop Widgets, plugins, and Hyprland Lua configs are built for **Omarchy 4.x** and will not work standalone on vanilla Arch + Hyprland. On other Linux distros, use `./restore.sh --only terminal` for the portable shell, terminal, and dev tool configs.
 
-![Desktop setup with Notch, Desktop Widgets, and macOS Style Dock](assets/desktop.png)
+![Desktop setup with Notch, Desktop Widgets, and floating glass Dock](assets/desktop.png)
 
 Includes:
 - Omarchy Rise Bar (Notch)
@@ -43,7 +43,7 @@ You can install everything or pick only the parts you want.
 
 ### Dock
 
-![macOS Style Dock](assets/dock.png)
+![Floating glass Dock](assets/dock.png)
 
 - **`macos.dock`** (active): floating bottom dock with pinned apps, running indicators, hover window previews, Alt+Tab switcher, custom icon overrides, and Downloads/Trash
 - **`io.github.claudsondouglas.arcdock`** (included): alternative dock with hover magnification
@@ -61,10 +61,10 @@ You can install everything or pick only the parts you want.
 | --- | --- |
 | `doji.desktop-widgets` | Clock, calendar, weather, music, GitHub stats, Obsidian, and AI usage cards |
 | `riseAppearance` | Shared glass and accent styling for Notch and Desktop Widgets |
-| `macos.dock` | Floating macOS-style dock with pinning, window previews, and custom icons |
+| `macos.dock` | Floating glass dock with pinning, window previews, and custom icons |
 | `io.github.claudsondouglas.arcdock` | Alternative Arc-style dock with magnification |
 | `doji.agents` / `doji.agents-v2` | Bar panel showing Antigravity, Claude Code, Codex, and Fireworks rate limits and token usage |
-| `doji.menu` | Custom Spotlight-style Omarchy menu |
+| `doji.menu` | Custom floating search and command launcher for Omarchy |
 | `doji.notifications` / `doji.notifications-service` | Custom notification center and bell widget |
 | `doji.akko` | Akko 5075B Plus keyboard battery and status widget |
 | `doji.soundcore-q20i` | Soundcore Q20i headset battery and mode widget |

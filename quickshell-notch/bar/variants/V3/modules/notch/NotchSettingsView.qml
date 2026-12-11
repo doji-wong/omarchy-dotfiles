@@ -536,7 +536,7 @@ Item {
                     ToggleTile {
                         Layout.fillWidth: true
                         title: "Pitch Black Override"
-                        subtitle: settingsView.root.notchPitchBlack ? "Active (#020203 macOS cutout)" : "Off · Using Omarchy Rise bar theme"
+                        subtitle: settingsView.root.notchPitchBlack ? "Active (#020203 pitch-black cutout)" : "Off · Using Omarchy Rise bar theme"
                         active: settingsView.root.notchPitchBlack
                         onToggled: settingsView.root.notchPitchBlack = !settingsView.root.notchPitchBlack
                     }

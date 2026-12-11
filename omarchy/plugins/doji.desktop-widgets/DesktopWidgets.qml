@@ -3953,7 +3953,7 @@ Item {
     }
   }
 
-  // Right-click context menu overlay (macOS Light Liquid Glass)
+  // Right-click context menu overlay (Light Liquid Glass)
   PanelWindow {
     id: menuOverlay
     visible: root.menuOpen && root.menuScreen !== null
