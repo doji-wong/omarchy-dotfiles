@@ -148,7 +148,7 @@ Item {
                         anchors.fill: parent
                         clip: true
                         // Soft fades only on edges where text is hidden.
-                        layer.enabled: widget.marqueeOverflow
+                        layer.enabled: widget.visible && widget.showStatusText && widget.marqueeOverflow
                         layer.effect: MultiEffect {
                             maskEnabled: true
                             maskSource: fadeMask
@@ -174,7 +174,7 @@ Item {
                         id: fadeMask
                         anchors.fill: parent
                         visible: false
-                        layer.enabled: true
+                        layer.enabled: marqueeViewport.layer.enabled
                         readonly property real edge: Math.min(0.12, 14 / Math.max(1, width))
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
@@ -230,10 +230,11 @@ Item {
         duration: 260; easing.type: Easing.OutCubic
     }
 
-    // 30fps animation loop — pauses automatically while notch drawer is expanded
+    // Keep active animation at 30fps; idle motion needs only 15fps.
+    // Pause automatically while the notch drawer is expanded.
     Timer {
         id: animTimer
-        interval: 33
+        interval: statusSvc.mood === "idle" ? 67 : 33
         repeat: true
         running: widget.visible && !widget.root.notchExpanded
         onTriggered: {

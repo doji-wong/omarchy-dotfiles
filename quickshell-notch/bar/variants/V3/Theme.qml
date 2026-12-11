@@ -1717,9 +1717,13 @@ Item {
         stdout: StdioCollector { onStreamFinished: theme.parseStorageInventory(this.text) }
     }
 
+    readonly property bool notchSystemSummaryVisible: notchExpanded
+        && (notchActiveModule === "" || notchActiveModule === "system")
+    readonly property bool notchSystemDetailVisible: notchExpanded && notchActiveModule === "system"
+
     Timer {
-        interval: (theme.cpuVisible || theme.memVisible || theme.notchExpanded) ? 2000 : 15000
-        running: theme.cpuVisible || theme.memVisible || theme.notchExpanded
+        interval: (theme.cpuVisible || theme.memVisible || theme.notchSystemSummaryVisible) ? 2000 : 15000
+        running: theme.cpuVisible || theme.memVisible || theme.notchSystemSummaryVisible
         repeat: true; triggeredOnStart: true
         onTriggered: {
             systemCpuFile.reload()
@@ -1730,7 +1734,7 @@ Item {
 
     Timer {
         interval: 2500
-        running: theme.cpuVisible || theme.notchExpanded
+        running: theme.cpuVisible || theme.notchSystemSummaryVisible
         repeat: true
         triggeredOnStart: true
         onTriggered: if (!cpuDetailProc.running) cpuDetailProc.running = true
@@ -1738,7 +1742,7 @@ Item {
 
     Timer {
         interval: 3000
-        running: theme.cpuVisible || (theme.notchExpanded && theme.notchActiveModule === "system")
+        running: theme.cpuVisible || theme.notchSystemDetailVisible
         repeat: true
         triggeredOnStart: true
         onTriggered: if (!cpuTopProcessesProc.running) cpuTopProcessesProc.running = true
@@ -1746,7 +1750,7 @@ Item {
 
     Timer {
         interval: 2500
-        running: theme.gpuVisible || theme.thermalVisible || theme.notchExpanded
+        running: theme.gpuVisible || theme.thermalVisible || theme.notchSystemSummaryVisible
         repeat: true
         triggeredOnStart: true
         onTriggered: if (!gpuTelemetryProc.running) gpuTelemetryProc.running = true
@@ -1754,7 +1758,7 @@ Item {
 
     Timer {
         interval: 5000
-        running: theme.cpuVisible || theme.thermalVisible || theme.notchExpanded
+        running: theme.cpuVisible || theme.thermalVisible || theme.notchSystemSummaryVisible
         repeat: true
         triggeredOnStart: true
         onTriggered: if (!cpuTemperatureProc.running) cpuTemperatureProc.running = true
@@ -1762,7 +1766,7 @@ Item {
 
     Timer {
         interval: 30000
-        running: theme.storageVisible || theme.notchExpanded
+        running: theme.storageVisible || theme.notchSystemSummaryVisible
         repeat: true
         triggeredOnStart: true
         onTriggered: if (!storageTelemetryProc.running) storageTelemetryProc.running = true
@@ -1770,7 +1774,7 @@ Item {
 
     Timer {
         interval: theme.storageVisible ? 5000 : 60000
-        running: theme.storageVisible || theme.notchExpanded
+        running: theme.storageVisible || (theme.notchSystemDetailVisible && theme.notchSystemSubTab === "storage")
         repeat: true
         triggeredOnStart: true
         onTriggered: if (!storageInventoryProc.running) storageInventoryProc.running = true

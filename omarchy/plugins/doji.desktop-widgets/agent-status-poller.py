@@ -44,6 +44,33 @@ _sqlite_cache = {}
 _todo_cache = {"checked_at": 0.0, "dir": None, "path": None, "stamp": None, "items": [], "all_done": False}
 
 
+# Discovery is slower than live status: keep polling known recent transcripts
+# every second, but walk historical directories only once per five seconds.
+# New/resumed sessions without hooks appear within DISCOVERY_INTERVAL.
+DISCOVERY_INTERVAL = 5.0
+_discovery_cache = {}
+
+
+def recent_transcript_paths(root, pattern, now):
+    key = (str(root), pattern)
+    tick = time.monotonic()
+    cached = _discovery_cache.get(key)
+    if cached is not None and tick - cached[0] < DISCOVERY_INTERVAL:
+        return cached[1]
+    recent = []
+    try:
+        for path in root.glob(pattern):
+            try:
+                if now - path.stat().st_mtime < 600:
+                    recent.append(path)
+            except OSError:
+                continue
+    except OSError:
+        pass
+    _discovery_cache[key] = (tick, recent)
+    return recent
+
+
 def parse_iso(ts):
     if not ts or not isinstance(ts, str):
         return None
@@ -141,12 +168,8 @@ def read_antigravity_transcripts(now):
         brain = gemini / product / "brain"
         if not brain.is_dir():
             continue
-        try:
-            convs = list(brain.iterdir())
-        except OSError:
-            continue
-        for conv in convs:
-            t_path = conv / ".system_generated/logs/transcript.jsonl"
+        for t_path in recent_transcript_paths(brain, "*/.system_generated/logs/transcript.jsonl", now):
+            conv = t_path.parents[2]
             try:
                 st = t_path.stat()
             except OSError:
@@ -217,83 +240,72 @@ def read_claude_transcripts(now):
     root = HOME / ".claude/projects"
     if not root.is_dir():
         return out
-    try:
-        projs = list(root.iterdir())
-    except OSError:
-        return out
-    for proj in projs:
-        if not proj.is_dir():
-            continue
+    for item in recent_transcript_paths(root, "*/*.jsonl", now):
         try:
-            items = list(proj.glob("*.jsonl"))
+            st = item.stat()
         except OSError:
             continue
-        for item in items:
-            try:
-                st = item.stat()
-            except OSError:
-                continue
-            mtime = st.st_mtime
-            if now - mtime >= 600:
-                continue
-            key = str(item)
-            cached = _transcript_cache.get(key)
-            if cached and cached[0] == mtime and cached[1] == st.st_size:
-                sess = dict(cached[2])
-                if sess["state"] == "working" and now - mtime > STALE_WORKING:
-                    sess["state"] = "idle"
-                out.append(sess)
-                continue
-            last_obj = None
-            last_user = mtime
-            for raw in read_tail_lines(key, st.st_size):
-                try:
-                    obj = json.loads(raw)
-                except Exception:
-                    continue
-                if not isinstance(obj, dict) or obj.get("isSidechain") is True:
-                    continue
-                t = obj.get("type")
-                if t in ("user", "assistant"):
-                    last_obj = obj
-                if t == "user":
-                    msg = obj.get("message")
-                    if isinstance(msg, dict) and isinstance(msg.get("content"), str):
-                        ts = parse_iso(obj.get("timestamp"))
-                        if ts:
-                            last_user = ts
-            if not last_obj:
-                continue
-            t = last_obj.get("type")
-            state = "idle"
-            tool = ""
-            if t == "user":
-                state = "working" if (now - mtime < 120) else "idle"
-            elif t == "assistant":
-                msg = last_obj.get("message") or {}
-                content = msg.get("content") if isinstance(msg, dict) else None
-                tool_use = None
-                if isinstance(content, list):
-                    for block in content:
-                        if isinstance(block, dict) and block.get("type") == "tool_use":
-                            tool_use = block
-                if tool_use:
-                    tool = safe_str(tool_use.get("name", ""))
-                    state = "working" if (now - mtime < STALE_WORKING) else "idle"
-                else:
-                    state = "done"
-            final_message = last_obj.get("message")
-            completed_at = None
-            if state == "done" and isinstance(final_message, dict) and final_message.get("stop_reason") == "end_turn":
-                completed_at = parse_iso(last_obj.get("timestamp"))
-            sess = {
-                "id": item.stem, "state": state, "since": mtime,
-                "workStart": last_user, "updated": mtime,
-                "tool": tool, "agent": "claude",
-                "completedAt": completed_at,
-            }
-            _transcript_cache[key] = (mtime, st.st_size, sess)
+        mtime = st.st_mtime
+        if now - mtime >= 600:
+            continue
+        key = str(item)
+        cached = _transcript_cache.get(key)
+        if cached and cached[0] == mtime and cached[1] == st.st_size:
+            sess = dict(cached[2])
+            if sess["state"] == "working" and now - mtime > STALE_WORKING:
+                sess["state"] = "idle"
             out.append(sess)
+            continue
+        last_obj = None
+        last_user = mtime
+        for raw in read_tail_lines(key, st.st_size):
+            try:
+                obj = json.loads(raw)
+            except Exception:
+                continue
+            if not isinstance(obj, dict) or obj.get("isSidechain") is True:
+                continue
+            t = obj.get("type")
+            if t in ("user", "assistant"):
+                last_obj = obj
+            if t == "user":
+                msg = obj.get("message")
+                if isinstance(msg, dict) and isinstance(msg.get("content"), str):
+                    ts = parse_iso(obj.get("timestamp"))
+                    if ts:
+                        last_user = ts
+        if not last_obj:
+            continue
+        t = last_obj.get("type")
+        state = "idle"
+        tool = ""
+        if t == "user":
+            state = "working" if (now - mtime < 120) else "idle"
+        elif t == "assistant":
+            msg = last_obj.get("message") or {}
+            content = msg.get("content") if isinstance(msg, dict) else None
+            tool_use = None
+            if isinstance(content, list):
+                for block in content:
+                    if isinstance(block, dict) and block.get("type") == "tool_use":
+                        tool_use = block
+            if tool_use:
+                tool = safe_str(tool_use.get("name", ""))
+                state = "working" if (now - mtime < STALE_WORKING) else "idle"
+            else:
+                state = "done"
+        final_message = last_obj.get("message")
+        completed_at = None
+        if state == "done" and isinstance(final_message, dict) and final_message.get("stop_reason") == "end_turn":
+            completed_at = parse_iso(last_obj.get("timestamp"))
+        sess = {
+            "id": item.stem, "state": state, "since": mtime,
+            "workStart": last_user, "updated": mtime,
+            "tool": tool, "agent": "claude",
+            "completedAt": completed_at,
+        }
+        _transcript_cache[key] = (mtime, st.st_size, sess)
+        out.append(sess)
     return out
 
 
@@ -302,11 +314,7 @@ def read_codex_transcripts(now):
     root = HOME / ".codex/sessions"
     if not root.is_dir():
         return out
-    try:
-        items = list(root.rglob("*.jsonl"))
-    except OSError:
-        return out
-    for item in items:
+    for item in recent_transcript_paths(root, "**/*.jsonl", now):
         try:
             st = item.stat()
         except OSError:
@@ -564,6 +572,10 @@ def read_todo_items(now, todo_dir):
 
 
 def read_sessions(now):
+    # Do not retain parsed conversations indefinitely in a long-lived shell.
+    for key, cached in list(_transcript_cache.items()):
+        if now - cached[0] >= 600:
+            del _transcript_cache[key]
     by_id = {(s["agent"], s["id"]): s for s in read_hook_sessions(now).values()}
     for reader in (read_antigravity_transcripts, read_claude_transcripts, read_codex_transcripts, read_t3_sessions):
         for s in reader(now):

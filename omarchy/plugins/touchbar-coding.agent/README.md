@@ -73,3 +73,11 @@ Run the animated coding-agent mascot directly inside **Omarchy Rise Bar V3**'s i
 ```bash
 ./install.sh --uninstall
 ```
+
+## Omarchy idle performance
+
+The Linux status bridge checks known recent transcripts every second, but scans
+historical directories only once every five seconds. New or resumed sessions
+without hooks may take up to five seconds to appear. Parsed inactive transcripts
+expire after ten minutes. The notch mascot uses 15fps for idle motion and 30fps
+for active moods, and pauses while the drawer is expanded.

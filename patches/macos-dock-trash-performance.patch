@@ -1,0 +1,27 @@
+--- a/DockPanelBase.qml
++++ b/DockPanelBase.qml
+@@ -2588,12 +2588,12 @@
+     }
+   }
+ 
+-  // Trash full/empty detection — poll the Trash files directory.
++  // Trash full/empty detection — directory watcher with a slow safety poll.
+   Process {
+     id: trashCheckProcess
+-    // Polled every 5 s; the deadline keeps one wedged ls/grep from pinning
++    // The deadline keeps a stalled filesystem probe from pinning
+     // `running` and silently stopping all later trash-state checks.
+-    command: root.boundedCommand(5, ["bash", "-c", "ls -A \"" + root.trashFilesPath + "\" 2>/dev/null | head -1 | grep -q . && echo full || echo empty"])
++    command: root.boundedCommand(5, ["bash", "-c", 'shopt -s nullglob dotglob; for entry in "$1"/*; do printf "full\\n"; exit; done; printf "empty\\n"', "trash-probe", root.trashFilesPath])
+     stdout: StdioCollector {
+       waitForEnd: true
+       onStreamFinished: {
+@@ -2607,7 +2607,7 @@
+ 
+   Timer {
+     id: trashPollTimer
+-    interval: 5000
++    interval: 30000
+     running: root.trashActive
+     repeat: true
+     onTriggered: root.updateTrashStatus()
