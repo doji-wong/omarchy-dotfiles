@@ -1,6 +1,8 @@
 # Omarchy Dotfiles
 
-My [Omarchy](https://omarchy.org/) (Arch Linux + Hyprland) config backup. Tested on Omarchy `4.6.1-1`.
+My [Omarchy](https://omarchy.org/) (Arch Linux + Hyprland) dotfiles, tested on **Omarchy `4.6.1-1`**.
+
+> **Compatibility:** Notch, Desktop Widgets, plugins, and Hyprland Lua configs are built for **Omarchy 4.x** and will not work standalone on vanilla Arch + Hyprland. On other Linux distros, use `./restore.sh --only terminal` for the portable shell, terminal, and dev tool configs.
 
 ![Desktop setup with Notch, Desktop Widgets, and macOS Style Dock](assets/desktop.png)
 
@@ -90,15 +92,15 @@ Other full-install options:
 - `./restore.sh`: full install including `monitors.lua`
 - `./restore.sh --skip-packages --skip-monitors`: configs, plugins, and themes only
 
-Before writing anything, `restore.sh` backs up your existing `~/.config/hypr`, `~/.config/omarchy`, and `~/.config/quickshell` to `~/.config-pre-restore-<timestamp>/`.
+Before writing anything, `restore.sh` runs an Omarchy preflight check and backs up your existing `~/.config/hypr`, `~/.config/omarchy`, and `~/.config/quickshell` to `~/.config-pre-restore-<timestamp>/`. It also preserves any existing `~/.config/git/config` and automatically remaps Desktop Widgets to your active monitor if `DP-2` / `HDMI-A-1` aren't connected.
 
 After installing:
-1. Set your own Git name and email:
+1. If you didn't already have a `~/.config/git/config`, set your Git identity:
    ```bash
    git config --global user.name "Your Name"
    git config --global user.email "you@example.com"
    ```
-2. Update `~/.local/state/omarchy/desktop-widgets.json` with your `githubUsername`, `obsidianVaultPath`, and `aiScreen` (defaults to `DP-2`).
+2. Optionally set `githubUsername` and `obsidianVaultPath` in `~/.local/state/omarchy/desktop-widgets.json`.
 3. Check `~/.config/hypr/monitors.lua` if you used `--skip-monitors`.
 4. Log out and back in.
 
@@ -164,7 +166,7 @@ omarchy plugin enable doji.desktop-widgets
 omarchy restart shell
 ```
 
-Edit `~/.local/state/omarchy/desktop-widgets.json` afterward to set your own `githubUsername`, `obsidianVaultPath`, and `aiScreen`.
+`restore.sh` automatically remaps widget screens to your active Hyprland monitor. Edit `~/.local/state/omarchy/desktop-widgets.json` afterward if you want to set your `githubUsername` or `obsidianVaultPath`.
 
 ### 3. Omarchy Plugins
 
@@ -260,11 +262,11 @@ rsync -a home/.config/fastfetch/ ~/.config/fastfetch/
 rsync -a home/.config/lazygit/ ~/.config/lazygit/
 ```
 
-If you copy `home/.config/git/config`, update `[user]` with your own name and email.
+`restore.sh` preserves your existing `~/.config/git/config` if one is already present. On a fresh machine, set your Git `user.name` and `user.email` afterward.
 
 ### 8. Packages
 
-Installs the lists in `manifests/packages-pacman.txt`, `manifests/packages-aur.txt`, and `manifests/packages-flatpak.txt`.
+Installs the lists in `manifests/packages-pacman.txt`, `manifests/packages-aur.txt`, and `manifests/packages-flatpak.txt` (hardware-specific CPU microcode, GPU drivers, and kernel packages are excluded).
 
 ```bash
 ./restore.sh --only packages
