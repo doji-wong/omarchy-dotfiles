@@ -3,7 +3,7 @@
 My [Omarchy](https://omarchy.org/) (Arch Linux + Hyprland) config backup. Tested on Omarchy `4.6.1-1`.
 
 Includes:
-- Omarchy Rise Bar (Notch V3 only)
+- Omarchy Rise Bar (Notch)
 - Desktop Widgets (`doji.desktop-widgets` and `riseAppearance`)
 - Omarchy plugins (custom `doji.*` plugins and patched third-party plugins)
 - Themes (`rise-dark`, `rise-light`, `mechanoonna`, plus `hinterlands` via git)
@@ -47,14 +47,14 @@ After installing:
 
 ## Install only what you want
 
-All commands below assume you already cloned the repo and are inside `~/omarchy-dotfiles`. You can combine parts with commas, like `./restore.sh --only rise-bar,desktop-widgets`.
+All commands below assume you already cloned the repo and are inside `~/omarchy-dotfiles`. You can combine parts with commas, like `./restore.sh --only notch,desktop-widgets`.
 
-### 1. Omarchy Rise Bar (Notch V3 only)
+### 1. Omarchy Rise Bar (Notch)
 
-Installs only V3 of the Quickshell Rise Bar (`variants/V3` and its shared files), `qs-barctl`, `~/.config/notch/settings.toml`, the boot and theme hooks, and V3 preferences. V1 and V2 are not included.
+Installs the Quickshell Rise Bar (Notch), `qs-barctl`, `~/.config/notch/settings.toml`, the boot and theme hooks, and Notch preferences.
 
 ```bash
-./restore.sh --only rise-bar
+./restore.sh --only notch
 ```
 
 Or copy manually:
@@ -64,11 +64,11 @@ mkdir -p ~/.config/quickshell/bar ~/.config/quickshell/bin ~/.config/notch \
          ~/.config/omarchy/hooks/post-boot.d ~/.config/omarchy/hooks/theme-set.d \
          ~/.local/state/quickshell-rise ~/.cache
 
-rsync -a quickshell-rise-v3/bar/ ~/.config/quickshell/bar/
-rsync -a quickshell-rise-v3/bin/ ~/.config/quickshell/bin/
-rsync -a quickshell-rise-v3/notch/ ~/.config/notch/
-cp -a quickshell-rise-v3/state/active-variant ~/.local/state/quickshell-rise/active-variant
-rsync -a quickshell-rise-v3/cache-prefs/ ~/.cache/
+rsync -a quickshell-notch/bar/ ~/.config/quickshell/bar/
+rsync -a quickshell-notch/bin/ ~/.config/quickshell/bin/
+rsync -a quickshell-notch/notch/ ~/.config/notch/
+cp -a quickshell-notch/state/active-variant ~/.local/state/quickshell-rise/active-variant
+rsync -a quickshell-notch/cache-prefs/ ~/.cache/
 
 cp -a omarchy/config/hooks/post-boot.d/quickshell-rise ~/.config/omarchy/hooks/post-boot.d/
 cp -a omarchy/config/hooks/theme-set.d/50-quickshell-bar.sh ~/.config/omarchy/hooks/theme-set.d/
@@ -98,10 +98,10 @@ rsync -a omarchy/plugins/riseAppearance/ ~/.config/omarchy/plugins/riseAppearanc
 rsync -a omarchy/agents/ ~/.config/omarchy/agents/
 chmod +x ~/.config/omarchy/agents/update.sh
 
-cp -a quickshell-rise-v3/state/desktop-widgets.json ~/.local/state/omarchy/
-cp -a quickshell-rise-v3/state/desktop-widgets-daily-ask.json ~/.local/state/omarchy/
-cp -a quickshell-rise-v3/state/ai-widget.json ~/.local/state/quickshell-rise/
-cp -a quickshell-rise-v3/cache-prefs/quickshell_widgets_v2 ~/.cache/
+cp -a quickshell-notch/state/desktop-widgets.json ~/.local/state/omarchy/
+cp -a quickshell-notch/state/desktop-widgets-daily-ask.json ~/.local/state/omarchy/
+cp -a quickshell-notch/state/ai-widget.json ~/.local/state/quickshell-rise/
+cp -a quickshell-notch/cache-prefs/quickshell_widgets_v2 ~/.cache/
 
 omarchy plugin enable doji.desktop-widgets
 omarchy restart shell

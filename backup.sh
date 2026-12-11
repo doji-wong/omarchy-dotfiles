@@ -221,11 +221,13 @@ if [[ -d "$HOME_DIR/.config/omarchy/themes" ]]; then
 fi
 write_file "$REPO_DIR/manifests/themes-git.tsv" <"$THEMES_GIT_TMP"
 
-# 6. Omarchy Rise Bar (Notch V3 only) & Desktop Widget persisted state
-log "Syncing Omarchy Rise Bar (Notch V3 only) and Desktop Widget state..."
+# 6. Omarchy Rise Bar (Notch) & Desktop Widget persisted state
+log "Syncing Omarchy Rise Bar (Notch) and Desktop Widget state..."
 if [[ -d "$HOME_DIR/.config/quickshell/bar" ]]; then
-  ensure_dir "$REPO_DIR/quickshell-rise-v3/bar"
+  ensure_dir "$REPO_DIR/quickshell-notch/bar"
   run_rsync \
+    --exclude='/variants/V1/' \
+    --exclude='/variants/V1' \
     --exclude='/variants/V2/' \
     --exclude='/variants/V2' \
     --exclude='/VariantRoot.qml' \
@@ -238,28 +240,28 @@ if [[ -d "$HOME_DIR/.config/quickshell/bar" ]]; then
     --exclude='*.tmp' \
     --exclude='*.tmp.*' \
     "$HOME_DIR/.config/quickshell/bar/" \
-    "$REPO_DIR/quickshell-rise-v3/bar/"
+    "$REPO_DIR/quickshell-notch/bar/"
 fi
 
 if [[ -d "$HOME_DIR/.config/quickshell/bin" ]]; then
-  ensure_dir "$REPO_DIR/quickshell-rise-v3/bin"
+  ensure_dir "$REPO_DIR/quickshell-notch/bin"
   run_rsync \
     --exclude='*.bak*' \
     --exclude='*.tmp*' \
     "$HOME_DIR/.config/quickshell/bin/" \
-    "$REPO_DIR/quickshell-rise-v3/bin/"
+    "$REPO_DIR/quickshell-notch/bin/"
 fi
 
 if [[ -f "$HOME_DIR/.config/notch/settings.toml" ]]; then
-  ensure_dir "$REPO_DIR/quickshell-rise-v3/notch"
+  ensure_dir "$REPO_DIR/quickshell-notch/notch"
   if (( DRY_RUN )); then
     echo "[dry-run] would copy ~/.config/notch/settings.toml"
   else
-    cp -a "$HOME_DIR/.config/notch/settings.toml" "$REPO_DIR/quickshell-rise-v3/notch/settings.toml"
+    cp -a "$HOME_DIR/.config/notch/settings.toml" "$REPO_DIR/quickshell-notch/notch/settings.toml"
   fi
 fi
 
-ensure_dir "$REPO_DIR/quickshell-rise-v3/state"
+ensure_dir "$REPO_DIR/quickshell-notch/state"
 STATE_FILES=(
   "$HOME_DIR/.local/state/quickshell-rise/active-variant:active-variant"
   "$HOME_DIR/.local/state/quickshell-rise/ai-widget.json:ai-widget.json"
@@ -268,7 +270,7 @@ STATE_FILES=(
 )
 for entry in "${STATE_FILES[@]}"; do
   src="${entry%%:*}"
-  dst="$REPO_DIR/quickshell-rise-v3/state/${entry##*:}"
+  dst="$REPO_DIR/quickshell-notch/state/${entry##*:}"
   if [[ -f "$src" ]]; then
     if (( DRY_RUN )); then
       echo "[dry-run] would copy $src -> $dst"
@@ -278,7 +280,7 @@ for entry in "${STATE_FILES[@]}"; do
   fi
 done
 
-ensure_dir "$REPO_DIR/quickshell-rise-v3/cache-prefs"
+ensure_dir "$REPO_DIR/quickshell-notch/cache-prefs"
 CACHE_PREFS=(
   quickshell_notch_v3_layout.json
   quickshell_notch_clock_prefs.json
@@ -292,7 +294,7 @@ for cf in "${CACHE_PREFS[@]}"; do
     if (( DRY_RUN )); then
       echo "[dry-run] would copy ~/.cache/$cf"
     else
-      cp -a "$HOME_DIR/.cache/$cf" "$REPO_DIR/quickshell-rise-v3/cache-prefs/$cf"
+      cp -a "$HOME_DIR/.cache/$cf" "$REPO_DIR/quickshell-notch/cache-prefs/$cf"
     fi
   fi
 done

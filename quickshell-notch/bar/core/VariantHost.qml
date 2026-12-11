@@ -4,8 +4,6 @@ Item {
     id: host
 
     required property var stateService
-    required property url v1Source
-    required property url v2Source
     required property url v3Source
 
     readonly property var activeItem: variantLoader.item
@@ -34,15 +32,11 @@ Item {
     height: 0
 
     function normalize(value) {
-        var candidate = String(value || "").trim().toLowerCase()
-        if (candidate === "v3") return "v3"
-        return candidate === "v2" ? "v2" : "v1"
+        return "v3"
     }
 
     function sourceFor(variant) {
-        var norm = normalize(variant)
-        if (norm === "v3") return v3Source
-        return norm === "v2" ? v2Source : v1Source
+        return v3Source
     }
 
     function startInitial() {
@@ -95,24 +89,10 @@ Item {
     }
 
     function targetLoadFailed(reason) {
-        var broken = targetVariant
-        var fallback = previousVariant !== ""
-            ? previousVariant
-            : (broken === "v1" ? "v2" : "v1")
-
-        if (rollbackMode) {
-            phase = "failed"
-            failedVariant = broken
-            lastError = reason
-            switchFailed(broken, reason)
-            return
-        }
-
-        failedVariant = broken
+        phase = "failed"
+        failedVariant = targetVariant
         lastError = reason
-        rollbackMode = true
-        targetVariant = fallback
-        beginUnload()
+        switchFailed(targetVariant, reason)
     }
 
     function finalizeAcceptedTarget() {

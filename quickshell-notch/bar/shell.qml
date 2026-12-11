@@ -18,8 +18,6 @@ ShellRoot {
     VariantHost {
         id: variantHost
         stateService: variantState
-        v1Source: Qt.resolvedUrl("VariantRoot.qml")
-        v2Source: Qt.resolvedUrl("variants/V2/VariantRoot.qml")
         v3Source: Qt.resolvedUrl("variants/V3/VariantRoot.qml")
     }
 

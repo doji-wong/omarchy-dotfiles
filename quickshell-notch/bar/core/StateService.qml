@@ -12,7 +12,7 @@ Item {
     readonly property string statePath: stateRoot + "/active-variant"
     readonly property string legacyStatePath: stateRoot + "/active-version"
 
-    property string committedVariant: "v1"
+    property string committedVariant: "v3"
     property string pendingVariant: ""
     property bool initialized: false
     property bool persistenceAvailable: false
@@ -24,22 +24,11 @@ Item {
     height: 0
 
     function normalize(value) {
-        var candidate = String(value || "").trim().toLowerCase()
-        if (candidate === "v3") return "v3"
-        return candidate === "v2" ? "v2" : "v1"
+        return "v3"
     }
 
     function loadState() {
-        var current = String(activeVariantFile.text() || "").trim().toLowerCase()
-        var legacy = String(legacyVersionFile.text() || "").trim().toLowerCase()
-
-        if (current === "v1" || current === "v2" || current === "v3")
-            committedVariant = current
-        else if (legacy === "v1" || legacy === "v2" || legacy === "v3")
-            committedVariant = legacy
-        else
-            committedVariant = "v1"
-
+        committedVariant = "v3"
         initialized = true
     }
 

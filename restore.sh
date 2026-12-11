@@ -40,7 +40,7 @@ General Options:
 
 Segmented / Modular Install Options (repeatable or comma-separated):
   --only <component>       Install only the selected component(s):
-                             rise-bar         Omarchy Rise Bar (Notch V3 only) + hooks + V3 prefs
+                             notch            Omarchy Rise Bar (Notch) + hooks + prefs
                              desktop-widgets  doji.desktop-widgets + riseAppearance + collectors + state
                              plugins          All Omarchy plugins
                              themes           Local themes (rise-dark/light, mechanoonna) + git themes
@@ -54,9 +54,9 @@ Segmented / Modular Install Options (repeatable or comma-separated):
 Examples:
   ./restore.sh                                    # Full restore
   ./restore.sh --skip-monitors                    # Full restore on new display hardware
-  ./restore.sh --only rise-bar                    # Only Omarchy Rise Bar (Notch V3)
+  ./restore.sh --only notch                       # Only Omarchy Rise Bar (Notch)
   ./restore.sh --only desktop-widgets             # Only Desktop Widgets
-  ./restore.sh --only rise-bar,desktop-widgets    # Rise Bar V3 + Desktop Widgets together
+  ./restore.sh --only notch,desktop-widgets       # Notch + Desktop Widgets together
   ./restore.sh --plugin macos.dock                # Only the macos.dock plugin
 EOF
 }
@@ -70,7 +70,7 @@ enable_component() {
     omarchy-core|core) DO_OMARCHY_CORE=1 ;;
     plugins) DO_PLUGINS=1 ;;
     desktop-widgets|widgets) DO_DESKTOP_WIDGETS=1 ;;
-    rise-bar|notch-v3|bar) DO_RISE_BAR=1 ;;
+    notch|rise-bar|bar) DO_RISE_BAR=1 ;;
     hypr|hyprland) DO_HYPR=1 ;;
     terminal|terminals|shell|dev) DO_TERMINAL=1 ;;
     *)
@@ -292,37 +292,37 @@ if (( DO_DESKTOP_WIDGETS )); then
 
   run_cmd mkdir -p "$TARGET_HOME/.local/state/omarchy" "$TARGET_HOME/.local/state/quickshell-rise" "$TARGET_HOME/.cache"
   for wf in desktop-widgets.json desktop-widgets-daily-ask.json; do
-    if [[ -f "$REPO_DIR/quickshell-rise-v3/state/$wf" ]]; then
-      run_cmd cp -a "$REPO_DIR/quickshell-rise-v3/state/$wf" "$TARGET_HOME/.local/state/omarchy/$wf"
+    if [[ -f "$REPO_DIR/quickshell-notch/state/$wf" ]]; then
+      run_cmd cp -a "$REPO_DIR/quickshell-notch/state/$wf" "$TARGET_HOME/.local/state/omarchy/$wf"
     fi
   done
-  if [[ -f "$REPO_DIR/quickshell-rise-v3/state/ai-widget.json" ]]; then
-    run_cmd cp -a "$REPO_DIR/quickshell-rise-v3/state/ai-widget.json" "$TARGET_HOME/.local/state/quickshell-rise/ai-widget.json"
+  if [[ -f "$REPO_DIR/quickshell-notch/state/ai-widget.json" ]]; then
+    run_cmd cp -a "$REPO_DIR/quickshell-notch/state/ai-widget.json" "$TARGET_HOME/.local/state/quickshell-rise/ai-widget.json"
   fi
-  if [[ -f "$REPO_DIR/quickshell-rise-v3/cache-prefs/quickshell_widgets_v2" ]]; then
-    run_cmd cp -a "$REPO_DIR/quickshell-rise-v3/cache-prefs/quickshell_widgets_v2" "$TARGET_HOME/.cache/quickshell_widgets_v2"
+  if [[ -f "$REPO_DIR/quickshell-notch/cache-prefs/quickshell_widgets_v2" ]]; then
+    run_cmd cp -a "$REPO_DIR/quickshell-notch/cache-prefs/quickshell_widgets_v2" "$TARGET_HOME/.cache/quickshell_widgets_v2"
   fi
 fi
 
-# 7. Omarchy Rise Bar (Notch V3 only)
+# 7. Omarchy Rise Bar (Notch)
 if (( DO_RISE_BAR )); then
-  log "Restoring Omarchy Rise Bar (Notch V3 only)..."
-  if [[ -d "$REPO_DIR/quickshell-rise-v3/bar" ]]; then
+  log "Restoring Omarchy Rise Bar (Notch)..."
+  if [[ -d "$REPO_DIR/quickshell-notch/bar" ]]; then
     run_cmd mkdir -p "$TARGET_HOME/.config/quickshell/bar"
-    "${RSYNC_ARGS[@]}" "$REPO_DIR/quickshell-rise-v3/bar/" "$TARGET_HOME/.config/quickshell/bar/"
+    "${RSYNC_ARGS[@]}" "$REPO_DIR/quickshell-notch/bar/" "$TARGET_HOME/.config/quickshell/bar/"
   fi
 
-  if [[ -d "$REPO_DIR/quickshell-rise-v3/bin" ]]; then
+  if [[ -d "$REPO_DIR/quickshell-notch/bin" ]]; then
     run_cmd mkdir -p "$TARGET_HOME/.config/quickshell/bin"
-    "${RSYNC_ARGS[@]}" "$REPO_DIR/quickshell-rise-v3/bin/" "$TARGET_HOME/.config/quickshell/bin/"
+    "${RSYNC_ARGS[@]}" "$REPO_DIR/quickshell-notch/bin/" "$TARGET_HOME/.config/quickshell/bin/"
     if (( ! DRY_RUN )) && [[ -f "$TARGET_HOME/.config/quickshell/bin/qs-barctl" ]]; then
       chmod +x "$TARGET_HOME/.config/quickshell/bin/qs-barctl"
     fi
   fi
 
-  if [[ -d "$REPO_DIR/quickshell-rise-v3/notch" ]]; then
+  if [[ -d "$REPO_DIR/quickshell-notch/notch" ]]; then
     run_cmd mkdir -p "$TARGET_HOME/.config/notch"
-    "${RSYNC_ARGS[@]}" "$REPO_DIR/quickshell-rise-v3/notch/" "$TARGET_HOME/.config/notch/"
+    "${RSYNC_ARGS[@]}" "$REPO_DIR/quickshell-notch/notch/" "$TARGET_HOME/.config/notch/"
   fi
 
   # Also install the Rise Bar post-boot and theme-set hooks when installing Rise Bar standalone
@@ -342,14 +342,14 @@ if (( DO_RISE_BAR )); then
   fi
 
   run_cmd mkdir -p "$TARGET_HOME/.local/state/quickshell-rise" "$TARGET_HOME/.cache"
-  if [[ -f "$REPO_DIR/quickshell-rise-v3/state/active-variant" ]]; then
-    run_cmd cp -a "$REPO_DIR/quickshell-rise-v3/state/active-variant" "$TARGET_HOME/.local/state/quickshell-rise/active-variant"
+  if [[ -f "$REPO_DIR/quickshell-notch/state/active-variant" ]]; then
+    run_cmd cp -a "$REPO_DIR/quickshell-notch/state/active-variant" "$TARGET_HOME/.local/state/quickshell-rise/active-variant"
   elif (( ! DRY_RUN )); then
     printf 'v3\n' >"$TARGET_HOME/.local/state/quickshell-rise/active-variant"
   fi
 
-  if [[ -d "$REPO_DIR/quickshell-rise-v3/cache-prefs" ]]; then
-    "${RSYNC_ARGS[@]}" "$REPO_DIR/quickshell-rise-v3/cache-prefs/" "$TARGET_HOME/.cache/"
+  if [[ -d "$REPO_DIR/quickshell-notch/cache-prefs" ]]; then
+    "${RSYNC_ARGS[@]}" "$REPO_DIR/quickshell-notch/cache-prefs/" "$TARGET_HOME/.cache/"
   fi
 fi
 
@@ -392,7 +392,7 @@ if (( ! DRY_RUN && ! CUSTOM_TARGET )); then
   fi
 
   if (( DO_RISE_BAR )) && [[ -x "$TARGET_HOME/.config/omarchy/hooks/post-boot.d/quickshell-rise" ]]; then
-    log "Starting Omarchy Rise Bar V3..."
+    log "Starting Omarchy Rise Bar (Notch)..."
     "$TARGET_HOME/.config/omarchy/hooks/post-boot.d/quickshell-rise" || warn "quickshell-rise launch returned non-zero"
   fi
 fi
