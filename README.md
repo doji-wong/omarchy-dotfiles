@@ -294,3 +294,7 @@ xargs -r -a manifests/packages-flatpak.txt -I{} flatpak install -y {}
 ```
 
 `backup.sh` never copies SSH keys, GPG keys, `gh` tokens, browser profiles, `.env` files, `accounts.json`, `antigravity-profiles.json`, or `*.bak.*` files.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Third-party vendored plugins under `omarchy/plugins/` retain their respective upstream licenses.
