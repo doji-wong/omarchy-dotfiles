@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "aspi",
+  "name": "Aspi",
+  "version": "0.1.0",
+  "author": "Bryl Lim (Arch/Omarchy port)",
+  "license": "MIT",
+  "description": "Local desktop-control and Coding-Agent Cowork bridge with animated orange Wayland cursor overlay.",
+  "kinds": [
+    "service",
+    "panel"
+  ],
+  "entryPoints": {
+    "service": "qml/AspiService.qml",
+    "panel": "qml/AspiControlPanel.qml"
+  },
+  "keepLoaded": true
+}

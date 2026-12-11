@@ -1,0 +1,35 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "file",
+    "source": "~/.config/fastfetch/favicon.txt",
+    "color": { "1": "cyan", "2": "blue" },
+    "padding": { "top": 1, "right": 4, "left": 2 }
+  },
+  "display": {
+    "separator": "  ",
+    "color": { "keys": "cyan", "title": "green" }
+  },
+  "modules": [
+    "title",
+    "break",
+    { "type": "os", "key": "● OS" },
+    { "type": "kernel", "key": "● Kernel" },
+    { "type": "shell", "key": "● Shell" },
+    { "type": "wm", "key": "● WM" },
+    { "type": "terminal", "key": "● Terminal" },
+    { "type": "packages", "key": "● Packages" },
+    "break",
+    { "type": "cpu", "key": "● CPU" },
+    { "type": "gpu", "key": "● GPU", "format": "{name}" },
+    { "type": "memory", "key": "● RAM" },
+    { "type": "disk", "key": "● Disk", "folders": "/" },
+    "break",
+    { "type": "uptime", "key": "● Uptime", "keyColor": "red" },
+    "break",
+    {
+      "type": "custom",
+      "format": "\u001b[34m● \u001b[36m● \u001b[35m● \u001b[95m● \u001b[33m● \u001b[32m● \u001b[31m●\u001b[0m"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "doji.desktop-widgets",
+  "name": "Desktop Widgets",
+  "version": "1.1.0",
+  "author": "Doji",
+  "description": "Liquid Glass desktop widgets (Clock and Calendar) adopting the Omarchy theme and Rise bar with Dark and Light Liquid Glass modes.",
+  "kinds": [
+    "service",
+    "panel"
+  ],
+  "entryPoints": {
+    "service": "DesktopWidgets.qml",
+    "panel": "ControlPanel.qml"
+  }
+}

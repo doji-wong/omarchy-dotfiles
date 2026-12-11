@@ -1,0 +1,57 @@
+{
+  "bar": {
+    "background": "solid",
+    "layout": {
+      "center": [],
+      "centerBegin": [],
+      "centerEnd": [],
+      "left": [],
+      "right": [
+        {
+          "id": "omarchy.tailscale"
+        }
+      ],
+      "tray": []
+    },
+    "position": "top"
+  },
+  "disabledPlugins": [
+    "omarchy.menu",
+    "omarchy.dock",
+    "omarchy.notifications"
+  ],
+  "dock": {
+    "visibility": "hidden"
+  },
+  "idle": {
+    "lock": 300,
+    "screensaver": 150
+  },
+  "plugins": [
+    {
+      "id": "doji.menu"
+    },
+    {
+      "id": "doji.desktop-widgets"
+    },
+    {
+      "id": "dorneles.convert-orb"
+    },
+    {
+      "id": "aspi"
+    },
+    {
+      "id": "io.github.claudsondouglas.arcdock"
+    },
+    {
+      "id": "macos.dock"
+    },
+    {
+      "id": "doji.notifications-service"
+    }
+  ],
+  "version": 1,
+  "cloneSourceRestores": [
+    "doji.notifications-service"
+  ]
+}

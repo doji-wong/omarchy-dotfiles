@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "doji.notifications",
+  "name": "Notifications bell",
+  "version": "1.0.0",
+  "author": "Doji",
+  "description": "Open notification history and toggle Do Not Disturb from the bar",
+  "kinds": ["bar-widget"],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Notifications",
+    "description": "Left click for history; right click for Do Not Disturb",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

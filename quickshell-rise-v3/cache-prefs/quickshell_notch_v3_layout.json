@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "preset": "3x2",
+  "items": [
+    {
+      "id": "clock_calendar",
+      "col": 0,
+      "row": 0,
+      "colSpan": 1,
+      "rowSpan": 1
+    },
+    {
+      "id": "system",
+      "col": 1,
+      "row": 0,
+      "colSpan": 1,
+      "rowSpan": 1
+    },
+    {
+      "id": "audio",
+      "col": 0,
+      "row": 1,
+      "colSpan": 1,
+      "rowSpan": 1
+    },
+    {
+      "id": "akko",
+      "col": 1,
+      "row": 1,
+      "colSpan": 1,
+      "rowSpan": 1
+    },
+    {
+      "id": "soundcore",
+      "col": 2,
+      "row": 1,
+      "colSpan": 1,
+      "rowSpan": 1
+    },
+    {
+      "id": "ai",
+      "col": 2,
+      "row": 0,
+      "colSpan": 1,
+      "rowSpan": 1
+    }
+  ]
+}

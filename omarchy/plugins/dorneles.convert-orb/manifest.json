@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "dorneles.convert-orb",
+  "name": "Morph",
+  "version": "0.1.0",
+  "author": "Juliano Dorneles",
+  "license": "MIT",
+  "description": "Instant radial format converter powered by SimplyConvertFile for Omarchy.",
+  "kinds": [
+    "menu"
+  ],
+  "entryPoints": {
+    "menu": "ConvertWheel.qml"
+  },
+  "keepLoaded": false
+}

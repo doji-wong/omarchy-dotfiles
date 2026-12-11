@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "originCode": "CGK",
+  "destCode": "TPE",
+  "durationMin": 35,
+  "notifyOnArrival": true,
+  "soundOnArrival": true,
+  "log": []
+}

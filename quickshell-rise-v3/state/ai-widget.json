@@ -1,0 +1,11 @@
+{
+  "visible": true,
+  "mode": "hero",
+  "corner": "bottomLeft",
+  "useBrandColors": false,
+  "x": 28,
+  "y": 589,
+  "scale": 0.9,
+  "customWidth": 344,
+  "customHeight": 162
+}

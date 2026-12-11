@@ -1,0 +1,59 @@
+ID                               STATE     SOURCE      KINDS              NAME
+omarchy.active-window            disabled  first-party bar-widget         Active window
+omarchy.agents                   disabled  first-party bar-widget         Agents
+doji.akko                        disabled  third-party bar-widget         Akko 5075B Plus
+io.github.claudsondouglas.arcdock enabled   third-party service,panel      Arc Dock
+aspi                             enabled   third-party service,panel      Aspi
+omarchy.audio                    disabled  first-party bar-widget         Audio
+omarchy.background               enabled   first-party service            Background
+omarchy.bar                      enabled   first-party bar                Bar
+omarchy.battery                  enabled   first-party service            Battery
+omarchy.bluetooth                disabled  first-party bar-widget         Bluetooth
+omarchy.camera                   disabled  first-party bar-widget         Camera
+omarchy.clipboard                enabled   first-party overlay            Clipboard
+omarchy.clock                    disabled  first-party bar-widget         Clock
+doji.desktop-widgets             enabled   third-party service,panel      Desktop Widgets
+omarchy.dev-gallery              enabled   first-party panel              Dev gallery
+omarchy.disk-speedtest           enabled   first-party panel              Disk speed test
+omarchy.monitor                  disabled  first-party bar-widget         Display
+omarchy.dock                     disabled  first-party service            Dock
+omarchy.dropbox                  disabled  first-party bar-widget         Dropbox
+omarchy.elsewhen                 disabled  first-party bar-widget         Elsewhen
+omarchy.emojis                   enabled   first-party overlay            Emojis
+omarchy.fingerprint              enabled   first-party panel              Fingerprint
+io.github.thisisgm.flea-shelf    disabled  third-party bar-widget         Flea shelf
+jankeesvw.github-build-monitor   disabled  third-party bar-widget         GitHub Build Monitor
+omarchy.idle                     enabled   first-party service            Idle
+omarchy.image-picker             enabled   first-party overlay            Image picker
+omarchy.indicators               disabled  first-party bar-widget         Indicators
+omarchy.keyboard-layout          disabled  first-party bar-widget         Keyboard layout
+omarchy.local-models             enabled   first-party service            Local Models
+omarchy.lock                     enabled   first-party service            Lock Screen
+omarchy.media                    disabled  first-party service,bar-widget Media
+omarchy.microphone               disabled  first-party bar-widget         Microphone
+dorneles.convert-orb             enabled   third-party menu               Morph
+doji.agents                      disabled  third-party bar-widget         My Agents
+doji.agents-v2                   disabled  third-party bar-widget         My Agents v2
+doji.notifications-service       enabled   third-party service            My Notifications
+omarchy.network                  disabled  first-party bar-widget         Network
+omarchy.nightlight               enabled   first-party service            Night Light
+omarchy.notifications            disabled  first-party service            Notifications
+doji.notifications               disabled  third-party bar-widget         Notifications bell
+omarchy.menu                     disabled  first-party menu,bar-widget    Omarchy menu
+omarchy.system-update            disabled  first-party bar-widget         Omarchy update
+omarchy.osd                      enabled   first-party panel              On-screen display
+omarchy.polkit                   enabled   first-party service            Polkit Agent
+omarchy.power                    disabled  first-party bar-widget         Power
+omarchy.reminders                enabled   first-party overlay            Reminders
+omarchy.remote-session           enabled   first-party service            Remote Session
+omarchy.mv7plus                  disabled  first-party bar-widget         Shure MV7+
+doji.soundcore-q20i              disabled  third-party bar-widget         Soundcore Q20i
+omarchy.spacer                   disabled  first-party bar-widget         Spacer
+omarchy.speedtest                enabled   first-party panel              Speed Test
+doji.menu                        disabled  third-party menu,bar-widget    Spotlight menu
+omarchy.tray                     disabled  first-party bar-widget         System tray
+omarchy.tailscale                enabled   first-party bar-widget         Tailscale
+omarchy.weather                  disabled  first-party bar-widget         Weather
+omarchy.wifiqr                   enabled   first-party panel              Wi-Fi QR
+omarchy.workspaces               disabled  first-party bar-widget         Workspaces
+macos.dock                       enabled   third-party panel              macOS Style Dock

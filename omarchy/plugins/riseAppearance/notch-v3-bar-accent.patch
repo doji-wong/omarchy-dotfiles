@@ -1,0 +1,514 @@
+--- a/variants/V3/Theme.qml
++++ b/variants/V3/Theme.qml
+@@ -93,7 +93,7 @@
+         if (id === "red" || id === "accent") return "color01"
+         return paletteColorValid(id) ? id : "color01"
+     }
+-    readonly property color seal: styleDarkMode ? "#FFFFFF" : paletteColor(barColor)
++    readonly property color seal: styleDarkMode && barColor === "foreground" ? "#FFFFFF" : paletteColor(barColor)
+     // Legacy global foreground switch is retained only for cache compatibility.
+     // Widget colors now inherit Bar Color or use a per-GID palette style.
+     readonly property color widgetIconColor: seal
+@@ -173,9 +173,9 @@
+     readonly property color panelSumiHi: styleDarkMode
+         ? Qt.rgba(1, 1, 1, 0.78)
+         : (styleLiquidGlass ? Qt.rgba(panelInk.r, panelInk.g, panelInk.b, 0.78) : sumiHi)
+-    readonly property color panelAccent: styleDarkMode
+-        ? "#FFFFFF"
+-        : (glassLight ? (barColor === "foreground" ? panelInk : seal) : seal)
++    readonly property color panelAccent: glassLight && barColor === "foreground" ? panelInk : seal
++    readonly property color notchAccent: notchPitchBlack && barColor === "foreground" ? "#FFFFFF" : panelAccent
++    onNotchAccentChanged: if (_widgetsLoaded) Qt.callLater(saveWidgets)
+     readonly property color panelSep: styleDarkMode
+         ? Qt.rgba(1, 1, 1, 0.12)
+         : (styleLiquidGlass ? Qt.rgba(panelInk.r, panelInk.g, panelInk.b, 0.18) : sep)
+@@ -189,11 +189,10 @@
+         ? Qt.rgba(1, 1, 1, 0.22)
+         : (styleLiquidGlass ? Qt.rgba(panelAccent.r, panelAccent.g, panelAccent.b, fillActiveAlpha) : fillActive)
+     readonly property color panelPaper: styleDarkMode ? darkPaper : (glassLight ? "#ffffff" : paper)
+-    readonly property color panelOnAccent: styleDarkMode
+-        ? "#09090B"
+-        : (styleLiquidGlass
+-            ? (_contrastRatio(panelAccent, panelPaper) >= _contrastRatio(panelAccent, panelInk) ? panelPaper : panelInk)
+-            : (seal.hsvValue < 0.5 ? ink : paper))
++    function accentText(fill) {
++        return _contrastRatio(fill, "#FFFFFF") >= _contrastRatio(fill, "#000000") ? "#FFFFFF" : "#000000"
++    }
++    readonly property color panelOnAccent: accentText(panelAccent)
+     readonly property color barBg:  styleLiquidGlass
+         ? Qt.rgba(glassTint.r, glassTint.g, glassTint.b, styleDarkMode ? Math.max(0.76, dockGlassOpacity + 0.42) : Math.max(0.18, dockGlassOpacity))
+         : Qt.rgba((darkSurface ? darkPaper : paper).r, (darkSurface ? darkPaper : paper).g, (darkSurface ? darkPaper : paper).b, surfaceOpacity)
+@@ -211,14 +210,14 @@
+     // instead of ad-hoc rgba literals scattered across the panels.
+     readonly property real  fillActiveAlpha: 0.18
+     readonly property real  fillHoverAlpha:  0.10
+-    readonly property color fillActive:      styleDarkMode ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(seal.r, seal.g, seal.b, fillActiveAlpha) // selected/active OR ghost-action hover
+-    readonly property color fillHover:       styleDarkMode ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(seal.r, seal.g, seal.b, fillHoverAlpha)  // light-seal hover (idle chip → this → fillActive)
++    readonly property color fillActive:      Qt.rgba(seal.r, seal.g, seal.b, styleDarkMode ? 0.20 : fillActiveAlpha) // selected/active OR ghost-action hover
++    readonly property color fillHover:       Qt.rgba(seal.r, seal.g, seal.b, styleDarkMode ? 0.12 : fillHoverAlpha)  // light-seal hover (idle chip → this → fillActive)
+     readonly property color fillIdle:        styleDarkMode ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.12)              // resting chip (slight darken)
+     // faint, NEUTRAL backdrop behind picker thumbnails — NOT an interactive fill.
+     // ink-tinted and much weaker than fillIdle so a thumbnail sits on a quiet frame,
+     // not on a dark interactive-looking box.
+     readonly property color frameWeak:        styleDarkMode ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(ink.r, ink.g, ink.b, 0.05)
+-    readonly property color fillPrimaryHover: styleDarkMode ? "#D4D4D8" : Qt.lighter(seal, 1.15)                // solid-seal button hover
++    readonly property color fillPrimaryHover: styleDarkMode && barColor === "foreground" ? "#D4D4D8" : Qt.lighter(seal, 1.15)                // solid-seal button hover
+     function evenW(w) { return 2 * Math.round(w / 2) }  // even px width -> integer-centered native text (crisp)
+ 
+     // ── Multi-monitor popup routing ─────────────────────────────
+@@ -3240,7 +3239,8 @@
+                  + (styleDarkMode ? "1" : "0") + " "                    // +48 dark mode
+                  + (modClock ? "1" : "0") + " "                         // +49 G8 center clock/weather pill
+                  + (notchPitchBlack ? "1" : "0") + " "                  // +50 V3 pitch-black override (0 = Omarchy Rise theme)
+-                 + (notchExpandOnHover ? "1" : "0")                     // +51 V3 hover expand
++                 + (notchExpandOnHover ? "1" : "0") + " "               // +51 V3 hover expand
++                 + notchAccent                                          // +52 resolved V3 accent
+         widgetSaveProc.command = ["bash", "-c",
+             "echo '" + line + "' > '" + widgetsCachePath + "'"]
+         widgetSaveProc.running = false
+--- a/variants/V3/modules/NotchDrawer.qml
++++ b/variants/V3/modules/NotchDrawer.qml
+@@ -34,15 +34,15 @@
+     readonly property color cardBorder: pitchBlack ? Qt.rgba(1, 1, 1, 0.085) : (monoDark ? Qt.rgba(1, 1, 1, 0.11) : root.panelSep)
+     readonly property color badgeBg: pitchBlack ? Qt.rgba(1, 1, 1, 0.075) : Qt.rgba(ink.r, ink.g, ink.b, 0.075)
+     readonly property color pillBg: pitchBlack ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(ink.r, ink.g, ink.b, 0.07)
+-    readonly property color pillHover: pitchBlack ? Qt.rgba(1, 1, 1, 0.14) : root.panelFillHover
++    readonly property color pillHover: pitchBlack ? Qt.rgba(accent.r, accent.g, accent.b, 0.14) : root.panelFillHover
+     readonly property color pillRim: pitchBlack ? Qt.rgba(1, 1, 1, 0.08) : (monoDark ? Qt.rgba(1, 1, 1, 0.12) : root.panelSep)
+     readonly property color segmentTrackBg: pitchBlack ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(ink.r, ink.g, ink.b, 0.07)
+-    readonly property color segmentThumbBg: pitchBlack ? Qt.rgba(1, 1, 1, 0.16) : root.panelAccent
+-    readonly property color segmentThumbText: pitchBlack ? "#FFFFFF" : root.panelOnAccent
++    readonly property color segmentThumbBg: accent
++    readonly property color segmentThumbText: onAccent
+     readonly property color subtleBg: pitchBlack ? Qt.rgba(1, 1, 1, 0.035) : Qt.rgba(ink.r, ink.g, ink.b, 0.045)
+     readonly property color hoverRim: pitchBlack ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(ink.r, ink.g, ink.b, 0.22)
+-    readonly property color accent: pitchBlack ? "#60A5FA" : root.panelAccent
+-    readonly property color onAccent: pitchBlack ? "#09090B" : root.panelOnAccent
++    readonly property color accent: root.notchAccent
++    readonly property color onAccent: root.accentText(accent)
+     readonly property color accentTintBg: Qt.rgba(accent.r, accent.g, accent.b, monoDark ? 0.16 : 0.20)
+     readonly property color accentTintRim: Qt.rgba(accent.r, accent.g, accent.b, monoDark ? 0.36 : 0.45)
+     readonly property color liveGreen: monoDark ? "#FFFFFF" : "#22C55E"
+--- a/variants/V3/modules/notch/NotchClockCalendarView.qml
++++ b/variants/V3/modules/notch/NotchClockCalendarView.qml
+@@ -19,7 +19,7 @@
+     readonly property var eventColors: drawer.monoDark
+         ? ["#FFFFFF", "#D4D4D8", "#A1A1AA", "#E4E4E7", "#71717A"]
+         : ["#E4F25B", "#8FB0FF", "#FF8FC3", "#FFB347", "#2FD6A0"]
+-    readonly property color limeAccent: drawer.tone("#E4F25B")
++    readonly property color calendarAccent: drawer.accent
+     readonly property string selectedDateKey: {
+         void(root.notchSelectedDateKey)
+         return root.effectiveSelectedDateKey()
+@@ -264,7 +264,7 @@
+                             : Qt.rgba(drawer.ink.r, drawer.ink.g, drawer.ink.b, 0.09)
+                         handColor: drawer.ink
+                         minuteHandColor: Qt.rgba(drawer.ink.r, drawer.ink.g, drawer.ink.b, 0.50)
+-                        secondColor: drawer.tone("#EF4444", "mid")
++                        secondColor: drawer.accent
+                     }
+ 
+                     Column {
+@@ -296,7 +296,7 @@
+                                     anchors.centerIn: parent
+                                     textFormat: Text.PlainText
+                                     text: ccView.amPmText
+-                                    color: drawer.pitchBlack ? ccView.limeAccent : drawer.accent
++                                    color: drawer.accent
+                                     font.family: root.mono
+                                     font.pixelSize: 9
+                                     font.weight: Font.Bold
+@@ -493,7 +493,7 @@
+                                 ? (ccView.selectedEvents.length + (ccView.selectedEvents.length === 1 ? " event" : " events"))
+                                 : "Free"
+                             color: ccView.selectedEvents.length > 0
+-                                ? (drawer.pitchBlack ? ccView.limeAccent : drawer.accent)
++                                ? drawer.accent
+                                 : drawer.muted
+                             font.family: "Adwaita Sans"
+                             font.pixelSize: 10
+@@ -637,7 +637,7 @@
+                                     ? (drawer.pitchBlack ? "#FFFFFF" : drawer.accent)
+                                     : (dayMa.containsMouse ? drawer.pillHover : "transparent")
+                                 border.width: (!isSelected && modelData.isToday) ? 1 : 0
+-                                border.color: drawer.pitchBlack ? ccView.limeAccent : drawer.accent
++                                border.color: drawer.accent
+ 
+                                 Text {
+                                     anchors.centerIn: parent
+@@ -645,9 +645,9 @@
+                                     textFormat: Text.PlainText
+                                     text: valid ? String(modelData.day) : ""
+                                     color: isSelected
+-                                        ? (drawer.pitchBlack ? "#0B0B0D" : drawer.onAccent)
++                                        ? drawer.onAccent
+                                         : (modelData.isToday
+-                                            ? (drawer.pitchBlack ? ccView.limeAccent : drawer.accent)
++                                            ? drawer.accent
+                                             : drawer.ink)
+                                     font.family: "Adwaita Sans"
+                                     font.pixelSize: 10
+@@ -663,8 +663,8 @@
+                                     height: 3
+                                     radius: 1.5
+                                     color: isSelected
+-                                        ? (drawer.pitchBlack ? "#0B0B0D" : drawer.onAccent)
+-                                        : ccView.limeAccent
++                                        ? drawer.onAccent
++                                        : ccView.calendarAccent
+                                 }
+                             }
+ 
+@@ -899,7 +899,7 @@
+                                     width: 3
+                                     height: 14
+                                     radius: 1.5
+-                                    color: modelData.color || ccView.limeAccent
++                                    color: modelData.color || ccView.calendarAccent
+                                     opacity: modelData.done ? 0.45 : 1.0
+                                 }
+ 
+@@ -927,7 +927,7 @@
+                                 IconText {
+                                     text: modelData.done ? "check_circle" : "radio_button_unchecked"
+                                     font.pixelSize: 13
+-                                    color: modelData.done ? ccView.limeAccent : drawer.subMuted
++                                    color: modelData.done ? ccView.calendarAccent : drawer.subMuted
+                                     MouseArea {
+                                         anchors.fill: parent
+                                         anchors.margins: -3
+--- a/variants/V3/modules/notch/NotchOverviewCard.qml
++++ b/variants/V3/modules/notch/NotchOverviewCard.qml
+@@ -3969,7 +3969,7 @@
+             anchors.fill: parent
+ 
+             property date now: new Date()
+-            readonly property color limeAccent: drawer.tone("#E4F25B")
++            readonly property color calendarAccent: drawer.accent
+             readonly property string cardMode: card.root.notchClockCardMode || "clock"
+             readonly property bool isDigital: card.root.notchClockDigital
+             readonly property string selectedKey: {
+@@ -4161,7 +4161,7 @@
+                                 : Qt.rgba(drawer.ink.r, drawer.ink.g, drawer.ink.b, 0.09)
+                             handColor: drawer.ink
+                             minuteHandColor: Qt.rgba(drawer.ink.r, drawer.ink.g, drawer.ink.b, 0.50)
+-                            secondColor: drawer.tone("#EF4444", "mid")
++                            secondColor: drawer.accent
+                         }
+ 
+                         MouseArea {
+@@ -4252,7 +4252,7 @@
+                                     : (calOnlyMa.containsMouse ? drawer.pillHover : "transparent")
+                                 border.width: active ? 0 : 1
+                                 border.color: modelData.isToday
+-                                    ? (drawer.pitchBlack ? ccBody.limeAccent : drawer.accent)
++                                    ? drawer.accent
+                                     : (drawer.pitchBlack ? Qt.rgba(1, 1, 1, 0.25) : drawer.cardBorder)
+ 
+                                 Text {
+@@ -4261,7 +4261,7 @@
+                                     textFormat: Text.PlainText
+                                     text: modelData.letter
+                                     color: active
+-                                        ? (drawer.pitchBlack ? "#0B0B0D" : drawer.onAccent)
++                                        ? drawer.onAccent
+                                         : drawer.ink
+                                     font.family: "Adwaita Sans"
+                                     font.pixelSize: 10
+@@ -4277,8 +4277,8 @@
+                                     height: 3
+                                     radius: 1.5
+                                     color: active
+-                                        ? (drawer.pitchBlack ? "#0B0B0D" : drawer.onAccent)
+-                                        : ccBody.limeAccent
++                                        ? drawer.onAccent
++                                        : ccBody.calendarAccent
+                                 }
+                             }
+ 
+@@ -4306,8 +4306,8 @@
+                         height: 15
+                         radius: 1.5
+                         color: ccBody.selectedEvents.length > 0
+-                            ? (ccBody.selectedEvents[0].color || ccBody.limeAccent)
+-                            : ccBody.limeAccent
++                            ? (ccBody.selectedEvents[0].color || ccBody.calendarAccent)
++                            : ccBody.calendarAccent
+                     }
+ 
+                     Text {
+@@ -4349,7 +4349,7 @@
+                             : Qt.rgba(drawer.ink.r, drawer.ink.g, drawer.ink.b, 0.09)
+                         handColor: drawer.ink
+                         minuteHandColor: Qt.rgba(drawer.ink.r, drawer.ink.g, drawer.ink.b, 0.50)
+-                        secondColor: "#EF4444"
++                        secondColor: drawer.accent
+                     }
+ 
+                     Column {
+@@ -4400,13 +4400,13 @@
+                             Layout.preferredWidth: ccDayChipTxt.implicitWidth + 10
+                             Layout.preferredHeight: 16
+                             radius: 5
+-                            color: drawer.pitchBlack ? "#FFFFFF" : drawer.accent
++                            color: drawer.accent
+                             Text {
+                                 id: ccDayChipTxt
+                                 anchors.centerIn: parent
+                                 textFormat: Text.PlainText
+                                 text: ccBody.dayChipText
+-                                color: drawer.pitchBlack ? "#0B0B0D" : drawer.onAccent
++                                color: drawer.onAccent
+                                 font.family: "Adwaita Sans"
+                                 font.pixelSize: 9
+                                 font.weight: Font.Bold
+@@ -4455,7 +4455,7 @@
+                                         : (wkMa.containsMouse ? drawer.pillHover : "transparent")
+                                     border.width: active ? 0 : 1
+                                     border.color: modelData.isToday
+-                                        ? (drawer.pitchBlack ? ccBody.limeAccent : drawer.accent)
++                                        ? drawer.accent
+                                         : (drawer.pitchBlack ? Qt.rgba(1, 1, 1, 0.22) : drawer.cardBorder)
+ 
+                                     Text {
+@@ -4464,7 +4464,7 @@
+                                         textFormat: Text.PlainText
+                                         text: modelData.letter
+                                         color: active
+-                                            ? (drawer.pitchBlack ? "#0B0B0D" : drawer.onAccent)
++                                            ? drawer.onAccent
+                                             : drawer.ink
+                                         font.family: "Adwaita Sans"
+                                         font.pixelSize: 8
+@@ -4480,8 +4480,8 @@
+                                         height: 2.5
+                                         radius: 1.25
+                                         color: active
+-                                            ? (drawer.pitchBlack ? "#0B0B0D" : drawer.onAccent)
+-                                            : ccBody.limeAccent
++                                            ? drawer.onAccent
++                                            : ccBody.calendarAccent
+                                     }
+                                 }
+ 
+@@ -4508,8 +4508,8 @@
+                             height: 10
+                             radius: 1.5
+                             color: ccBody.selectedEvents.length > 0
+-                                ? (ccBody.selectedEvents[0].color || ccBody.limeAccent)
+-                                : ccBody.limeAccent
++                                ? (ccBody.selectedEvents[0].color || ccBody.calendarAccent)
++                                : ccBody.calendarAccent
+                         }
+ 
+                         Text {
+@@ -4555,7 +4555,7 @@
+                                 : Qt.rgba(drawer.ink.r, drawer.ink.g, drawer.ink.b, 0.09)
+                             handColor: drawer.ink
+                             minuteHandColor: Qt.rgba(drawer.ink.r, drawer.ink.g, drawer.ink.b, 0.50)
+-                            secondColor: drawer.tone("#EF4444", "mid")
++                            secondColor: drawer.accent
+                         }
+ 
+                         ColumnLayout {
+@@ -4645,7 +4645,7 @@
+                                             : (wkWideMa.containsMouse ? drawer.pillHover : "transparent")
+                                         border.width: active ? 0 : 1
+                                         border.color: modelData.isToday
+-                                            ? (drawer.pitchBlack ? ccBody.limeAccent : drawer.accent)
++                                            ? drawer.accent
+                                             : (drawer.pitchBlack ? Qt.rgba(1, 1, 1, 0.25) : drawer.cardBorder)
+ 
+                                         Text {
+@@ -4654,7 +4654,7 @@
+                                             textFormat: Text.PlainText
+                                             text: modelData.letter
+                                             color: active
+-                                                ? (drawer.pitchBlack ? "#0B0B0D" : drawer.onAccent)
++                                                ? drawer.onAccent
+                                                 : drawer.ink
+                                             font.family: "Adwaita Sans"
+                                             font.pixelSize: 9
+@@ -4670,8 +4670,8 @@
+                                             height: 2.5
+                                             radius: 1.25
+                                             color: active
+-                                                ? (drawer.pitchBlack ? "#0B0B0D" : drawer.onAccent)
+-                                                : ccBody.limeAccent
++                                                ? drawer.onAccent
++                                                : ccBody.calendarAccent
+                                         }
+                                     }
+ 
+@@ -4708,8 +4708,8 @@
+                                 height: 14
+                                 radius: 1.5
+                                 color: ccBody.selectedEvents.length > 0
+-                                    ? (ccBody.selectedEvents[0].color || ccBody.limeAccent)
+-                                    : ccBody.limeAccent
++                                    ? (ccBody.selectedEvents[0].color || ccBody.calendarAccent)
++                                    : ccBody.calendarAccent
+                             }
+ 
+                             Text {
+@@ -4765,7 +4765,7 @@
+                                     : Qt.rgba(drawer.ink.r, drawer.ink.g, drawer.ink.b, 0.09)
+                                 handColor: drawer.ink
+                                 minuteHandColor: Qt.rgba(drawer.ink.r, drawer.ink.g, drawer.ink.b, 0.50)
+-                                secondColor: drawer.tone("#EF4444", "mid")
++                                secondColor: drawer.accent
+                             }
+ 
+                             BloomDotDigits {
+@@ -4829,7 +4829,7 @@
+                             Text {
+                                 textFormat: Text.PlainText
+                                 text: ccBody.dayChipText
+-                                color: drawer.pitchBlack ? ccBody.limeAccent : drawer.accent
++                                color: drawer.pitchBlack ? ccBody.calendarAccent : drawer.accent
+                                 font.family: "Adwaita Sans"
+                                 font.pixelSize: 10
+                                 font.weight: Font.DemiBold
+@@ -4864,7 +4864,7 @@
+                                             : (wkTallMa.containsMouse ? drawer.pillHover : "transparent")
+                                         border.width: active ? 0 : 1
+                                         border.color: modelData.isToday
+-                                            ? (drawer.pitchBlack ? ccBody.limeAccent : drawer.accent)
++                                            ? drawer.accent
+                                             : (drawer.pitchBlack ? Qt.rgba(1, 1, 1, 0.25) : drawer.cardBorder)
+ 
+                                         Text {
+@@ -4873,7 +4873,7 @@
+                                             textFormat: Text.PlainText
+                                             text: modelData.letter
+                                             color: active
+-                                                ? (drawer.pitchBlack ? "#0B0B0D" : drawer.onAccent)
++                                                ? drawer.onAccent
+                                                 : drawer.ink
+                                             font.family: "Adwaita Sans"
+                                             font.pixelSize: 9
+@@ -4889,8 +4889,8 @@
+                                             height: 3
+                                             radius: 1.5
+                                             color: active
+-                                                ? (drawer.pitchBlack ? "#0B0B0D" : drawer.onAccent)
+-                                                : ccBody.limeAccent
++                                                ? drawer.onAccent
++                                                : ccBody.calendarAccent
+                                         }
+                                     }
+ 
+@@ -4931,7 +4931,7 @@
+                                         width: 3
+                                         height: 13
+                                         radius: 1.5
+-                                        color: modelData.color || ccBody.limeAccent
++                                        color: modelData.color || ccBody.calendarAccent
+                                     }
+ 
+                                     Text {
+--- a/variants/V3/modules/notch/NotchBluetoothView.qml
++++ b/variants/V3/modules/notch/NotchBluetoothView.qml
+@@ -11,7 +11,7 @@
+     required property var root
+     required property var drawer
+ 
+-    readonly property color btAccent: drawer.tone("#60A5FA")
++    readonly property color btAccent: drawer.accent
+     function btTint(a) { return Qt.rgba(btAccent.r, btAccent.g, btAccent.b, a) }
+ 
+     readonly property string subTab: root.notchBluetoothSubTab || "all"
+--- a/variants/V3/modules/notch/NotchNetworkView.qml
++++ b/variants/V3/modules/notch/NotchNetworkView.qml
+@@ -735,13 +735,13 @@
+                         color: netView.scanning
+                             ? (drawer.monoDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0.376, 0.647, 0.980, 0.18))
+                             : (scM.containsMouse ? drawer.pillHover : drawer.pillBg)
+-                        border.width: 1; border.color: netView.scanning ? drawer.tone("#60A5FA") : drawer.pillRim
++                        border.width: 1; border.color: netView.scanning ? drawer.accent : drawer.pillRim
+                         Text {
+                             id: scLbl
+                             anchors.centerIn: parent
+                             textFormat: Text.PlainText
+                             text: netView.scanning ? "Scanning…" : "Scan"
+-                            color: netView.scanning ? drawer.tone("#60A5FA") : drawer.ink
++                            color: netView.scanning ? drawer.accent : drawer.ink
+                             font.family: "Adwaita Sans"
+                             font.pixelSize: 10
+                             font.weight: Font.Medium
+@@ -803,7 +803,7 @@
+                                 radius: 8
+                                 color: drawer.pitchBlack ? "#09090B" : root.panelPaper
+                                 border.width: 1
+-                                border.color: pwInput.activeFocus ? drawer.tone("#60A5FA") : drawer.cardBorder
++                                border.color: pwInput.activeFocus ? drawer.accent : drawer.cardBorder
+ 
+                                 TextInput {
+                                     id: pwInput
+@@ -833,7 +833,7 @@
+                                 Layout.preferredWidth: 68
+                                 Layout.preferredHeight: 28
+                                 radius: 8
+-                                color: (netView.nmPasswordText !== "" && !netView.nmConnecting) ? drawer.tone("#60A5FA") : drawer.badgeBg
++                                color: (netView.nmPasswordText !== "" && !netView.nmConnecting) ? drawer.accent : drawer.badgeBg
+                                 Text {
+                                     anchors.centerIn: parent
+                                     textFormat: Text.PlainText
+--- a/variants/V3/modules/notch/NotchScreenRecordView.qml
++++ b/variants/V3/modules/notch/NotchScreenRecordView.qml
+@@ -173,7 +173,7 @@
+                         anchors.centerIn: parent
+                         text: recView.recording ? "\uE061" : "\uE04B"
+                         font.pixelSize: 20
+-                        color: recView.recording ? drawer.tone("#EF4444") : drawer.tone("#60A5FA")
++                        color: recView.recording ? drawer.tone("#EF4444") : drawer.accent
+ 
+                         SequentialAnimation on opacity {
+                             running: recView.recording
+--- a/variants/V3/modules/notch/NotchUpdatesView.qml
++++ b/variants/V3/modules/notch/NotchUpdatesView.qml
+@@ -364,7 +364,7 @@
+                     anchors.centerIn: parent
+                     textFormat: Text.PlainText
+                     text: parent.totalUpdates === 0 ? "Up to date" : (parent.totalUpdates + " pending")
+-                    color: parent.totalUpdates === 0 ? drawer.liveGreen : drawer.tone("#60A5FA")
++                    color: parent.totalUpdates === 0 ? drawer.liveGreen : drawer.accent
+                     font.family: "Adwaita Sans"
+                     font.pixelSize: 10
+                     font.weight: Font.DemiBold
+@@ -624,7 +624,7 @@
+                                     Text {
+                                         textFormat: Text.PlainText
+                                         text: pkgRow.modelData.oldVer + " → " + pkgRow.modelData.newVer
+-                                        color: drawer.tone("#60A5FA")
++                                        color: drawer.accent
+                                         font.family: root.mono
+                                         font.pixelSize: 10
+                                         elide: Text.ElideRight
+@@ -791,7 +791,7 @@
+                                         text: thRow.modelData.behind > 0
+                                             ? (thRow.modelData.behind + (thRow.modelData.behind === 1 ? " commit behind" : " commits behind"))
+                                             : (thRow.modelData.state || "clean")
+-                                        color: thRow.modelData.behind > 0 ? drawer.tone("#60A5FA") : drawer.muted
++                                        color: thRow.modelData.behind > 0 ? drawer.accent : drawer.muted
+                                         font.family: "Adwaita Sans"
+                                         font.pixelSize: 10
+                                     }
+@@ -809,7 +809,7 @@
+                                             anchors.centerIn: parent
+                                             textFormat: Text.PlainText
+                                             text: "Update"
+-                                            color: drawer.tone("#60A5FA")
++                                            color: drawer.accent
+                                             font.family: "Adwaita Sans"
+                                             font.pixelSize: 10
+                                             font.weight: Font.DemiBold
+@@ -872,7 +872,7 @@
+                             anchors.centerIn: parent
+                             text: IconMap.icon("package_2")
+                             font.pixelSize: 20
+-                            color: root.shellUpdateBehind > 0 ? drawer.tone("#60A5FA") : drawer.liveGreen
++                            color: root.shellUpdateBehind > 0 ? drawer.accent : drawer.liveGreen
+                         }
+                     }
+ 

@@ -1,0 +1,1 @@
+/home/doji/.config/omarchy/plugins/touchbar-coding.agent/omarchy/MascotRenderer.js

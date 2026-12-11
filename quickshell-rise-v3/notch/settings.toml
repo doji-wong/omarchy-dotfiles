@@ -1,0 +1,12 @@
+size = "small"
+
+[items]
+antigravity = true
+codex = true
+cpu = true
+memory = true
+weather = false
+claude = false
+fireworks = false
+download = false
+upload = false

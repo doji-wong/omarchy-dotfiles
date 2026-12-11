@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "settings": {
+    "magnifyScale": 200,
+    "showLauncher": false,
+    "screenName": "DP-2",
+    "magnifyReach": 3,
+    "edgeMargin": 8,
+    "dockRadius": 19,
+    "iconSize": 46,
+    "autoHide": "fullscreen",
+    "monochromeIcons": true,
+    "glassOpacity": 10,
+    "dockTheme": "theme"
+  }
+}

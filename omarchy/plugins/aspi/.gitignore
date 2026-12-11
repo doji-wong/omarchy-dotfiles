@@ -1,0 +1,39 @@
+# Swift build and IDE state
+.build/
+.swiftpm/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcuserstate
+
+# Packaged build output
+dist/
+
+# Local runtime output
+logs/
+*.log
+runtime-manifest.json
+
+# Local environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Secrets and machine-local configuration
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p8
+*.p12
+*.mobileprovision
+credentials.json
+secrets.*
+
+# Editors and macOS
+.idea/
+.vscode/
+.DS_Store
+*.swp

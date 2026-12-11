@@ -1,0 +1,10 @@
+[font]
+base-size = 12
+
+[notifications]
+background = "#222222"
+background-alpha = 0.72
+text = "#FFFFFF"
+border = "#FFFFFF"
+border-alpha = 0.26
+border-width = 1

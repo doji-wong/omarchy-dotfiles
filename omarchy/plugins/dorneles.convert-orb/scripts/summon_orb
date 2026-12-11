@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Detects selected or copied files and summons Convert Orb via IPC."""
+
+import glob
+import hashlib
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import urllib.parse
+
+sys.dont_write_bytecode = True
+
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+
+from query_formats import query_formats  # noqa: E402
+
+
+def _hypr_request(cmd: str, timeout: float = 0.2) -> str:
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    if sig:
+        sock_path = os.path.join(runtime_dir, "hypr", sig, ".socket.sock")
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+                s.settimeout(timeout)
+                s.connect(sock_path)
+                s.sendall(cmd.encode("utf-8"))
+                chunks = []
+                while True:
+                    chunk = s.recv(4096)
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                return b"".join(chunks).decode("utf-8", "ignore")
+        except Exception:
+            pass
+
+    args = cmd.split("/")
+    if len(args) == 2 and args[0] == "j":
+        cli_args = ["hyprctl", args[1], "-j"]
+    else:
+        cli_args = ["hyprctl", cmd]
+    return subprocess.check_output(cli_args, stderr=subprocess.DEVNULL, timeout=timeout).decode("utf-8", "ignore")
+
+
+def get_active_window_class():
+    try:
+        out = _hypr_request("j/activewindow")
+        data = json.loads(out)
+        return data.get("class", ""), data.get("initialClass", "")
+    except Exception:
+        return "", ""
+
+
+def get_cursor_pos():
+    try:
+        out = _hypr_request("j/cursorpos")
+        data = json.loads(out)
+        x = data.get("x")
+        y = data.get("y")
+        if isinstance(x, (int, float)) and isinstance(y, (int, float)):
+            return {"x": x, "y": y}
+    except Exception:
+        pass
+    return None
+
+
+def get_flea_selection():
+    try:
+        out = subprocess.check_output(
+            ["qs", "ipc", "-n", "-p", "/usr/share/flea/ui/boot", "call", "flea", "providerState"],
+            stderr=subprocess.DEVNULL,
+            timeout=0.25
+        ).decode("utf-8", "ignore")
+        data = json.loads(out)
+        selected = [p for p in (data.get("selectedPaths") or []) if p and os.path.isfile(p)]
+        if selected:
+            return selected
+        cursor = data.get("cursorPath")
+        if cursor and os.path.isfile(cursor):
+            return [cursor]
+    except Exception:
+        pass
+    return []
+
+
+def read_clipboard_uris():
+    # 1. Try text/uri-list
+    try:
+        out = subprocess.check_output(
+            ["wl-paste", "-t", "text/uri-list"],
+            stderr=subprocess.DEVNULL,
+            timeout=0.2
+        ).decode("utf-8", "ignore")
+        lines = [l.strip() for l in out.splitlines() if l.strip() and not l.startswith("#")]
+        paths = [urllib.parse.unquote(l[7:]) for l in lines if l.startswith("file://")]
+        valid = [p for p in paths if os.path.exists(p) and os.path.isfile(p)]
+        if valid:
+            return valid
+    except Exception:
+        pass
+
+    # 2. Try GNOME/Nautilus copied files format (copy\nfile://...)
+    try:
+        out = subprocess.check_output(
+            ["wl-paste", "-t", "x-special/gnome-copied-files"],
+            stderr=subprocess.DEVNULL,
+            timeout=0.2
+        ).decode("utf-8", "ignore")
+        lines = [l.strip() for l in out.splitlines() if l.strip() and not l.startswith("#") and l != "copy" and l != "cut"]
+        paths = [urllib.parse.unquote(l[7:]) for l in lines if l.startswith("file://")]
+        valid = [p for p in paths if os.path.exists(p) and os.path.isfile(p)]
+        if valid:
+            return valid
+    except Exception:
+        pass
+
+    return []
+
+
+def wait_for_modifiers_released(timeout=0.8):
+    """Block until no Super/Alt/Ctrl/Shift key is physically held (best effort, via evdev)."""
+    import fcntl
+
+    modifier_codes = (29, 97, 42, 54, 56, 100, 125, 126)  # ctrl, shift, alt, meta (left/right)
+    eviocgkey = (2 << 30) | (96 << 16) | (ord("E") << 8) | 0x18
+    fds = []
+    for path in glob.glob("/dev/input/event*"):
+        try:
+            fds.append(os.open(path, os.O_RDONLY | os.O_NONBLOCK))
+        except OSError:
+            pass
+    if not fds:
+        # /dev/input/event* requires input group; give Alt a brief settle window after key-up.
+        time.sleep(0.08)
+        return False
+    try:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            held = False
+            for fd in fds:
+                try:
+                    buf = bytearray(96)
+                    fcntl.ioctl(fd, eviocgkey, buf)
+                except OSError:
+                    continue
+                if any(buf[c // 8] & (1 << (c % 8)) for c in modifier_codes):
+                    held = True
+                    break
+            if not held:
+                return True
+            time.sleep(0.015)
+    finally:
+        for fd in fds:
+            os.close(fd)
+    return True
+
+
+def _send_copy_and_poll(poll_window: float):
+    try:
+        subprocess.run(["wtype", "-M", "ctrl", "-s", "15", "-k", "c", "-s", "15", "-m", "ctrl"], check=False, timeout=0.4)
+    except Exception:
+        return []
+
+    deadline = time.monotonic() + poll_window
+    while True:
+        time.sleep(0.02)
+        files = read_clipboard_uris()
+        if files:
+            return files
+        if time.monotonic() >= deadline:
+            return []
+
+
+def detect_selected_files():
+    cls, init_cls = get_active_window_class()
+
+    # 1. If Flea is active, query Flea directly (fastest and most accurate)
+    if "flea" in cls.lower() or "flea" in init_cls.lower():
+        files = get_flea_selection()
+        if files:
+            return files
+
+    # 2. Try copying current selection from active window (Nautilus, Dolphin, Thunar, etc.)
+    # The shortcut fires while Super/Alt may still be physically held, which would turn
+    # the synthetic Ctrl+C into Super+Alt+Ctrl+C. Wait for the modifiers to be released.
+    had_evdev = wait_for_modifiers_released()
+    try:
+        subprocess.run(["wl-copy", "--clear"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=0.2)
+        time.sleep(0.015)
+    except Exception:
+        pass
+
+    files = _send_copy_and_poll(0.25 if not had_evdev else 0.6)
+    if files:
+        return files
+
+    # If evdev was unavailable and Alt was held slightly longer than 80ms, retry once.
+    if not had_evdev:
+        time.sleep(0.12)
+        files = _send_copy_and_poll(0.35)
+        if files:
+            return files
+
+    # 3. Fallback: check plain text in clipboard in case user copied a filepath
+    try:
+        out = subprocess.check_output(
+            ["wl-paste"],
+            stderr=subprocess.DEVNULL,
+            timeout=0.2
+        ).decode("utf-8", "ignore").strip()
+        if os.path.exists(out) and os.path.isfile(out):
+            return [out]
+    except Exception:
+        pass
+
+    return []
+
+
+def _resolve_omarchy_socket() -> str | None:
+    omarchy_path = os.environ.get("OMARCHY_PATH")
+    if not omarchy_path:
+        return None
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    wayland_display = os.environ.get("WAYLAND_DISPLAY") or ""
+    display_socket = wayland_display if wayland_display.startswith("/") else os.path.join(runtime_dir, wayland_display)
+    if not wayland_display or not os.path.exists(display_socket):
+        candidates = sorted(
+            (p for p in glob.glob(os.path.join(runtime_dir, "wayland-[0-9]*")) if not p.endswith(".lock")),
+            key=os.path.getmtime,
+            reverse=True,
+        )
+        if candidates:
+            wayland_display = os.path.basename(candidates[0])
+    socket_id = hashlib.md5(f"{omarchy_path}/shell\n{wayland_display}".encode("utf-8")).hexdigest()[:16]
+    sock_path = os.path.join(runtime_dir, f"omarchy-shell-{socket_id}.sock")
+    return sock_path if os.path.exists(sock_path) else None
+
+
+def summon_shell(plugin_id: str, payload_json: str) -> None:
+    if "\x1e" not in payload_json and "\x1f" not in payload_json:
+        sock_path = _resolve_omarchy_socket()
+        if sock_path:
+            try:
+                frame = f"shell\x1fsummon\x1f{plugin_id}\x1f{payload_json}\x1e".encode("utf-8")
+                with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+                    s.settimeout(2.0)
+                    s.connect(sock_path)
+                    s.sendall(frame)
+                    chunks = []
+                    while True:
+                        chunk = s.recv(4096)
+                        if not chunk:
+                            break
+                        chunks.append(chunk)
+                        if b"\x1e" in chunk:
+                            break
+                    reply = b"".join(chunks).decode("utf-8", "ignore")
+                    if reply.startswith("OK\x1f") and "\x1e" in reply:
+                        return
+            except Exception:
+                pass
+
+    subprocess.run(["omarchy-shell", "shell", "summon", plugin_id, payload_json], check=False)
+
+
+def build_summon_payload(files: list[str]) -> dict:
+    payload = {
+        "files": files,
+        "formatInfo": query_formats(files),
+    }
+    pointer = get_cursor_pos()
+    if pointer:
+        payload["pointer"] = pointer
+    return payload
+
+
+def main():
+    files = detect_selected_files()
+    if files:
+        payload = json.dumps(build_summon_payload(files))
+    else:
+        # `flea --picker` is not a file picker (it toggles Flea as the portal FileChooser
+        # and prints a status message), so tell the user instead of opening a broken flow.
+        subprocess.run(
+            ["notify-send", "-a", "Morph", "Morph",
+             "Nenhum arquivo selecionado. Selecione um arquivo no gerenciador e tente novamente."],
+            check=False,
+        )
+        return
+
+    summon_shell("dorneles.convert-orb", payload)
+
+
+if __name__ == "__main__":
+    main()

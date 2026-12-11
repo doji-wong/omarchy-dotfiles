@@ -1,0 +1,280 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TARGET_HOME="${HOME}"
+CUSTOM_TARGET=0
+
+DRY_RUN=0
+SKIP_PACKAGES=0
+SKIP_MONITORS=0
+ONLY_CONFIGS=0
+AUTO_YES=0
+
+usage() {
+  cat <<'EOF'
+Usage: ./restore.sh [options]
+
+Restores Omarchy configs, plugins, themes, Rise Bar Notch V3, Desktop Widgets,
+Hyprland, packages, and terminal/dev configs onto a fresh Omarchy machine.
+
+Options:
+  --dry-run            Preview all restore actions without changing anything
+  --skip-packages      Skip pacman, AUR, and Flatpak package installation
+  --skip-monitors      Keep existing monitors.lua and monitors.conf on this machine
+  --only-configs       Skip packages and git-theme cloning (configs/plugins/local themes only)
+  --target-home <dir>  Restore into an alternate home directory (for isolated testing)
+  --yes                Non-interactive mode (skip confirmation prompts)
+  -h, --help           Show this help message
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --dry-run) DRY_RUN=1 ;;
+    --skip-packages) SKIP_PACKAGES=1 ;;
+    --skip-monitors) SKIP_MONITORS=1 ;;
+    --only-configs) ONLY_CONFIGS=1; SKIP_PACKAGES=1 ;;
+    --target-home)
+      shift
+      [[ $# -gt 0 ]] || { echo "--target-home requires a path" >&2; exit 1; }
+      TARGET_HOME="$1"
+      CUSTOM_TARGET=1
+      ;;
+    --yes|-y) AUTO_YES=1 ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
+  esac
+  shift
+done
+
+log() { printf '==> %s\n' "$*"; }
+warn() { printf 'WARNING: %s\n' "$*" >&2; }
+
+RSYNC_ARGS=(rsync -a)
+if (( DRY_RUN )); then
+  RSYNC_ARGS+=(--dry-run --itemize-changes)
+fi
+
+run_cmd() {
+  if (( DRY_RUN )); then
+    printf '[dry-run]'
+    printf ' %q' "$@"
+    printf '\n'
+  else
+    "$@"
+  fi
+}
+
+# Interactive monitor safety prompt on a real restore
+if (( ! DRY_RUN && ! SKIP_MONITORS && ! AUTO_YES && ! CUSTOM_TARGET )); then
+  if [[ -f "$REPO_DIR/hypr/monitors.lua" || -f "$REPO_DIR/hypr/monitors.conf" ]]; then
+    if [[ -t 0 ]]; then
+      read -r -p "Restore monitors.lua / monitors.conf from backup? (skip if on different display hardware) [y/N]: " ans
+      case "${ans,,}" in
+        y|yes) SKIP_MONITORS=0 ;;
+        *) SKIP_MONITORS=1 ;;
+      esac
+    fi
+  fi
+fi
+
+# 1. Pre-flight backup of existing configs
+PRE_BACKUP_DIR="$TARGET_HOME/.config-pre-restore-$(date '+%Y%m%d-%H%M%S')"
+log "Creating pre-flight backup at $PRE_BACKUP_DIR (if existing configs are present)..."
+for d in .config/hypr .config/omarchy .config/quickshell; do
+  if [[ -d "$TARGET_HOME/$d" ]]; then
+    run_cmd mkdir -p "$PRE_BACKUP_DIR/$(dirname "$d")"
+    run_cmd cp -a "$TARGET_HOME/$d" "$PRE_BACKUP_DIR/$d"
+  fi
+done
+
+# 2. Packages (pacman, AUR, Flatpak)
+if (( ! SKIP_PACKAGES )); then
+  if [[ -f "$REPO_DIR/manifests/packages-pacman.txt" ]] && command -v pacman >/dev/null 2>&1; then
+    log "Installing official repo packages from manifests/packages-pacman.txt..."
+    avail_pkgs=()
+    missing_pkgs=()
+    while IFS= read -r pkg; do
+      [[ -z "$pkg" || "$pkg" == \#* ]] && continue
+      if pacman -Si "$pkg" >/dev/null 2>&1; then
+        avail_pkgs+=("$pkg")
+      else
+        missing_pkgs+=("$pkg")
+      fi
+    done <"$REPO_DIR/manifests/packages-pacman.txt"
+
+    if (( ${#missing_pkgs[@]} > 0 )); then
+      warn "Skipping ${#missing_pkgs[@]} unavailable repo package(s): ${missing_pkgs[*]}"
+    fi
+    if (( ${#avail_pkgs[@]} > 0 )); then
+      run_cmd sudo pacman -S --needed --noconfirm "${avail_pkgs[@]}"
+    fi
+  fi
+
+  if [[ -f "$REPO_DIR/manifests/packages-aur.txt" ]]; then
+    mapfile -t aur_pkgs < <(grep -Ev '^\s*(#|$)' "$REPO_DIR/manifests/packages-aur.txt" || true)
+    if (( ${#aur_pkgs[@]} > 0 )); then
+      log "Installing AUR packages from manifests/packages-aur.txt..."
+      if command -v yay >/dev/null 2>&1; then
+        run_cmd yay -S --needed --noconfirm "${aur_pkgs[@]}"
+      elif command -v omarchy-pkg-aur-add >/dev/null 2>&1; then
+        run_cmd omarchy-pkg-aur-add "${aur_pkgs[@]}"
+      else
+        warn "Neither yay nor omarchy-pkg-aur-add found; skipping AUR packages: ${aur_pkgs[*]}"
+      fi
+    fi
+  fi
+
+  if [[ -f "$REPO_DIR/manifests/packages-flatpak.txt" ]] && command -v flatpak >/dev/null 2>&1; then
+    while IFS= read -r app; do
+      [[ -z "$app" || "$app" == \#* || "$app" == "Application ID" ]] && continue
+      log "Installing Flatpak app: $app"
+      run_cmd flatpak install -y "$app"
+    done <"$REPO_DIR/manifests/packages-flatpak.txt"
+  fi
+else
+  log "Skipping package installation."
+fi
+
+# 3. Git-backed themes (e.g., hinterlands)
+if (( ! ONLY_CONFIGS )) && [[ -f "$REPO_DIR/manifests/themes-git.tsv" ]]; then
+  log "Restoring git-backed Omarchy themes..."
+  run_cmd mkdir -p "$TARGET_HOME/.config/omarchy/themes"
+  while IFS=$'\t' read -r tname turl tsha; do
+    [[ -z "$tname" || "$tname" == "name" ]] && continue
+    dest="$TARGET_HOME/.config/omarchy/themes/$tname"
+    if [[ -d "$dest" ]]; then
+      log "Theme '$tname' already exists at $dest; skipping clone."
+    else
+      log "Cloning theme '$tname' from $turl..."
+      run_cmd git clone "$turl" "$dest"
+    fi
+  done <"$REPO_DIR/manifests/themes-git.tsv"
+fi
+
+# 4. Local themes, plugins, Omarchy core configs, and agent collectors
+log "Restoring Omarchy core configs, local themes, plugins, and agent collectors..."
+if [[ -d "$REPO_DIR/omarchy/config" ]]; then
+  run_cmd mkdir -p "$TARGET_HOME/.config/omarchy"
+  "${RSYNC_ARGS[@]}" "$REPO_DIR/omarchy/config/" "$TARGET_HOME/.config/omarchy/"
+fi
+
+if [[ -d "$REPO_DIR/omarchy/agents" ]]; then
+  run_cmd mkdir -p "$TARGET_HOME/.config/omarchy/agents"
+  "${RSYNC_ARGS[@]}" "$REPO_DIR/omarchy/agents/" "$TARGET_HOME/.config/omarchy/agents/"
+  if [[ -f "$TARGET_HOME/.config/omarchy/agents/update.sh" ]]; then
+    run_cmd chmod +x "$TARGET_HOME/.config/omarchy/agents/update.sh"
+  fi
+fi
+
+if [[ -d "$REPO_DIR/omarchy/plugins" ]]; then
+  run_cmd mkdir -p "$TARGET_HOME/.config/omarchy/plugins"
+  "${RSYNC_ARGS[@]}" "$REPO_DIR/omarchy/plugins/" "$TARGET_HOME/.config/omarchy/plugins/"
+fi
+
+if [[ -d "$REPO_DIR/omarchy/themes-local" ]]; then
+  run_cmd mkdir -p "$TARGET_HOME/.config/omarchy/themes"
+  "${RSYNC_ARGS[@]}" "$REPO_DIR/omarchy/themes-local/" "$TARGET_HOME/.config/omarchy/themes/"
+fi
+
+# 5. Omarchy Rise Bar (Notch V3 only) & Desktop Widget persisted state
+log "Restoring Omarchy Rise Bar (Notch V3) and Desktop Widget state..."
+if [[ -d "$REPO_DIR/quickshell-rise-v3/bar" ]]; then
+  run_cmd mkdir -p "$TARGET_HOME/.config/quickshell/bar"
+  "${RSYNC_ARGS[@]}" "$REPO_DIR/quickshell-rise-v3/bar/" "$TARGET_HOME/.config/quickshell/bar/"
+fi
+
+if [[ -d "$REPO_DIR/quickshell-rise-v3/bin" ]]; then
+  run_cmd mkdir -p "$TARGET_HOME/.config/quickshell/bin"
+  "${RSYNC_ARGS[@]}" "$REPO_DIR/quickshell-rise-v3/bin/" "$TARGET_HOME/.config/quickshell/bin/"
+  if (( ! DRY_RUN )) && [[ -f "$TARGET_HOME/.config/quickshell/bin/qs-barctl" ]]; then
+    chmod +x "$TARGET_HOME/.config/quickshell/bin/qs-barctl"
+  fi
+fi
+
+if [[ -d "$REPO_DIR/quickshell-rise-v3/notch" ]]; then
+  run_cmd mkdir -p "$TARGET_HOME/.config/notch"
+  "${RSYNC_ARGS[@]}" "$REPO_DIR/quickshell-rise-v3/notch/" "$TARGET_HOME/.config/notch/"
+fi
+
+run_cmd mkdir -p "$TARGET_HOME/.local/state/quickshell-rise" "$TARGET_HOME/.local/state/omarchy" "$TARGET_HOME/.cache"
+
+if [[ -f "$REPO_DIR/quickshell-rise-v3/state/active-variant" ]]; then
+  run_cmd cp -a "$REPO_DIR/quickshell-rise-v3/state/active-variant" "$TARGET_HOME/.local/state/quickshell-rise/active-variant"
+elif (( ! DRY_RUN )); then
+  printf 'v3\n' >"$TARGET_HOME/.local/state/quickshell-rise/active-variant"
+fi
+
+if [[ -f "$REPO_DIR/quickshell-rise-v3/state/ai-widget.json" ]]; then
+  run_cmd cp -a "$REPO_DIR/quickshell-rise-v3/state/ai-widget.json" "$TARGET_HOME/.local/state/quickshell-rise/ai-widget.json"
+fi
+
+for wf in desktop-widgets.json desktop-widgets-daily-ask.json; do
+  if [[ -f "$REPO_DIR/quickshell-rise-v3/state/$wf" ]]; then
+    run_cmd cp -a "$REPO_DIR/quickshell-rise-v3/state/$wf" "$TARGET_HOME/.local/state/omarchy/$wf"
+  fi
+done
+
+if [[ -d "$REPO_DIR/quickshell-rise-v3/cache-prefs" ]]; then
+  "${RSYNC_ARGS[@]}" "$REPO_DIR/quickshell-rise-v3/cache-prefs/" "$TARGET_HOME/.cache/"
+fi
+
+if (( ! DRY_RUN )) && [[ -f "$TARGET_HOME/.config/omarchy/hooks/post-boot.d/quickshell-rise" ]]; then
+  chmod +x "$TARGET_HOME/.config/omarchy/hooks/post-boot.d/quickshell-rise"
+fi
+
+# 6. Hyprland config
+if [[ -d "$REPO_DIR/hypr" ]]; then
+  log "Restoring Hyprland configs (skip_monitors=$SKIP_MONITORS)..."
+  run_cmd mkdir -p "$TARGET_HOME/.config/hypr"
+  HYPR_RSYNC=("${RSYNC_ARGS[@]}")
+  if (( SKIP_MONITORS )); then
+    HYPR_RSYNC+=(--exclude='monitors.lua' --exclude='monitors.conf')
+  fi
+  "${HYPR_RSYNC[@]}" "$REPO_DIR/hypr/" "$TARGET_HOME/.config/hypr/"
+fi
+
+# 7. Terminal, shell & dev tool configs
+if [[ -d "$REPO_DIR/home" ]]; then
+  log "Restoring terminal, shell, and dev tool configs..."
+  "${RSYNC_ARGS[@]}" "$REPO_DIR/home/" "$TARGET_HOME/"
+fi
+
+# 8. Re-apply Omarchy state & reload (only on live $HOME)
+if (( ! DRY_RUN && ! CUSTOM_TARGET )); then
+  if [[ -f "$REPO_DIR/manifests/omarchy-state.env" ]]; then
+    # shellcheck disable=SC1090
+    source "$REPO_DIR/manifests/omarchy-state.env"
+    if [[ -n "${OMARCHY_THEME:-}" ]] && command -v omarchy >/dev/null 2>&1; then
+      log "Applying Omarchy theme: $OMARCHY_THEME"
+      omarchy theme set "$OMARCHY_THEME" || warn "Failed to apply theme '$OMARCHY_THEME'"
+    fi
+  fi
+
+  if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && command -v hyprctl >/dev/null 2>&1; then
+    log "Reloading Hyprland..."
+    hyprctl reload || warn "hyprctl reload failed"
+  fi
+
+  if command -v omarchy >/dev/null 2>&1; then
+    log "Restarting Omarchy shell..."
+    omarchy restart shell || warn "omarchy restart shell failed"
+  fi
+
+  if [[ -x "$TARGET_HOME/.config/omarchy/hooks/post-boot.d/quickshell-rise" ]]; then
+    log "Starting Omarchy Rise Bar V3..."
+    "$TARGET_HOME/.config/omarchy/hooks/post-boot.d/quickshell-rise" || warn "quickshell-rise launch returned non-zero"
+  fi
+fi
+
+cat <<EOF
+
+Restore complete! (target: $TARGET_HOME)
+
+Manual post-restore checklist (if on a brand-new machine):
+  1. Log into GitHub CLI if not already done: gh auth login
+  2. Restore SSH (~/.ssh) and GPG (~/.gnupg) keys from your password manager / encrypted drive
+  3. If you skipped monitors (--skip-monitors), verify your display layout in ~/.config/hypr/monitors.lua
+  4. Re-authenticate any desktop widget accounts if needed (~/.config/omarchy/agents/)
+EOF
