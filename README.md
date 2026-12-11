@@ -72,23 +72,6 @@ You can install everything or pick only the parts you want.
 | `jankeesvw.github-build-monitor` | GitHub Actions commit build status in the bar |
 | `touchbar-coding.agent` | Coding-agent status and usage mascot |
 
-<details>
-<summary>Plugin previews (My Agents, Morph, GitHub Build Monitor)</summary>
-
-**My Agents (`doji.agents`)**
-
-![My Agents walkthrough](omarchy/plugins/doji.agents/assets/walkthrough.gif)
-
-**Morph (`dorneles.convert-orb`)**
-
-![Morph convert orb preview](omarchy/plugins/dorneles.convert-orb/preview.png)
-
-**GitHub Build Monitor (`jankeesvw.github-build-monitor`)**
-
-![GitHub Build Monitor panel](omarchy/plugins/jankeesvw.github-build-monitor/screenshots/panel.png)
-
-</details>
-
 ## Full install
 
 Make sure you have `git` and `rsync` (`sudo pacman -S --needed git rsync`). `yay` and `flatpak` are optional.
