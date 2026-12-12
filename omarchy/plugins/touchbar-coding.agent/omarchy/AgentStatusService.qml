@@ -60,11 +60,8 @@ Item {
     property int _greetingIndex: 0
     property var todoItems: []
     property bool todosAllDone: false
-    property bool todosStale: false      // today's to-do note not started yet
-    property int _staleAskTick: 0
     property int _todoIndex: 0
     property bool _hasShownInitialTodo: false
-    property string _lastQuarterKey: ""
     property string _prevLiveMood: "idle"
     // Set by AgentMascotWidget while an overflowing thought is scrolling; new thoughts wait.
     property bool marqueeBusy: false
@@ -124,15 +121,6 @@ Item {
     // one in rotation — used on startup and when an agent finishes.
     function triggerIdleGreeting(durationMs, nowFirst) {
         if (mood !== "idle" || flashLabel !== "" || marqueeBusy) return
-        // New day, list not started: every other thought asks to update the tasks.
-        if (todosStale && (nowFirst || _staleAskTick % 2 === 0)) {
-            _staleAskTick++
-            idleGreeting = "New day — update your to-do list?"
-            greetingHideTimer.interval = durationMs || 9000
-            greetingHideTimer.restart()
-            return
-        }
-        if (todosStale) _staleAskTick++
         if (todoItems && todoItems.length > 0) {
             if (nowFirst) {
                 idleGreeting = formatTodoThought(todoItems[0])
@@ -160,30 +148,6 @@ Item {
         greetingHideTimer.restart()
     }
 
-    function formatQuarterTime(d) {
-        var h = d.getHours()
-        var m = d.getMinutes()
-        var ampm = h >= 12 ? "PM" : "AM"
-        var h12 = h % 12
-        if (h12 === 0) h12 = 12
-        var mm = m < 10 ? ("0" + m) : String(m)
-        return "It's " + h12 + ":" + mm + " " + ampm
-    }
-
-    function checkQuarterChime() {
-        if (mood !== "idle" || flashLabel !== "" || marqueeBusy) return
-        var now = new Date()
-        var m = now.getMinutes()
-        if (m % 15 !== 0) return
-        var key = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate() + " " + now.getHours() + ":" + m
-        if (key === _lastQuarterKey) return
-        _lastQuarterKey = key
-        idleGreeting = formatQuarterTime(now)
-        greetingHideTimer.interval = 8000
-        greetingHideTimer.restart()
-        greetingCadenceTimer.restart()
-    }
-
     Timer {
         id: greetingHideTimer
         interval: 8000
@@ -197,14 +161,6 @@ Item {
         repeat: true
         running: service.mood === "idle"
         onTriggered: service.triggerIdleGreeting()
-    }
-
-    Timer {
-        id: quarterChimeTimer
-        interval: 10000
-        repeat: true
-        running: service.mood === "idle"
-        onTriggered: service.checkQuarterChime()
     }
 
     Component.onCompleted: {
@@ -341,7 +297,6 @@ Item {
                         service.tool = String(obj.tool || "").slice(0, 32)
                         service.activeCount = Number(obj.activeCount || 0)
                         service.onCompletionBatch(obj.completedTurnsByAgent)
-                        service.todosStale = obj.todosStale === true
                         if (Array.isArray(obj.todos)) {
                             var cleanTodos = []
                             for (var i = 0; i < obj.todos.length; i++) {

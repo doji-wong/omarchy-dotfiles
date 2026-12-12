@@ -53,7 +53,7 @@ Run the animated coding-agent mascot directly inside **Omarchy Rise Bar V3**'s i
 ```
 
 - **Adaptive notch chip**: Shows a compact animated mascot left of the workspace dots when idle, and smoothly expands with live status (`Forging…`, `Needs you`, `Done`) when Antigravity, Claude Code, Codex, or T3 Code is active.
-- **Idle to-do thoughts & quarter-hour chime**: While idle (and right after an agent finishes), surfaces reminders from unchecked tasks (`- [ ] ...`) in `~/Documents/Vault/to-do/` (today's `YYYY-MM-DD.md` note or latest note; override path with `MASCOT_TODO_DIR`), falling back to time-of-day greetings when none exist, and announces the current time every quarter hour (`:00`, `:15`, `:30`, `:45`). Text wider than the 200px notch slot scrolls once as a marquee (soft edge fades) while the mascot's eyes follow along; long to-dos hide after one pass, and tasks are trimmed at a word boundary past 120 characters.
+- **Idle to-do thoughts**: While idle (and right after an agent finishes), surfaces reminders from unchecked tasks (`- [ ] ...`) in `~/Documents/Vault/to-do/` (today's `YYYY-MM-DD.md` note or latest note; override path with `MASCOT_TODO_DIR`), falling back to time-of-day greetings when none exist. Text wider than the 200px notch slot scrolls once as a marquee (soft edge fades) while the mascot's eyes follow along; long to-dos hide after one pass, and tasks are trimmed at a word boundary past 120 characters.
 - **Left-click**: Opens the V3 **AI Agent Usage** notch view.
 - **Right-click**: Cycles mascot styles (`Auto`, `Sparkle`, `Gemini Pixel`, `Claude Pixel`, `Codex`, `Cursor`, `Minimal`) — saved automatically.
 - **Middle-click**: Previews animations (`Building` → `Waiting` → `Done` → `Live`) for 10 seconds.
