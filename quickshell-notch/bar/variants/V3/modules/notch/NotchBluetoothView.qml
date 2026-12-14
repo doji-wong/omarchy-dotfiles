@@ -28,12 +28,35 @@ Item {
 
     readonly property var scService: root.soundcoreService
     readonly property var scSnapshot: scService ? scService.snapshot : ({
+        name: "Headphones",
         connected: null,
         battery_percentage: null,
+        supports_noise_control: false,
+        devices: [],
         message: "Reading headset…"
     })
     readonly property bool scConnected: scSnapshot.connected === true
     readonly property bool scBusy: scService ? scService.busy : false
+    readonly property bool scSupportsAnc: scSnapshot.supports_noise_control === true
+        || (Array.isArray(scSnapshot.noise_modes) && scSnapshot.noise_modes.length > 0)
+    readonly property var scAudioProfiles: Array.isArray(scSnapshot.audio_profiles) ? scSnapshot.audio_profiles : []
+    readonly property string scActiveCodec: (scSnapshot && scSnapshot.active_codec) ? String(scSnapshot.active_codec) : ""
+    readonly property var scDevices: Array.isArray(scSnapshot.devices) ? scSnapshot.devices : []
+    readonly property string scName: {
+        if (scSnapshot && scSnapshot.name && String(scSnapshot.name).trim() !== "" && String(scSnapshot.name) !== "Headphones")
+            return String(scSnapshot.name)
+        for (var i = 0; i < devices.length; i++) {
+            var d = devices[i]
+            if (d.connected && deviceIconName(d) === "headphones")
+                return String(d.name || "Headphones")
+        }
+        for (var j = 0; j < devices.length; j++) {
+            var p = devices[j]
+            if (p.paired && deviceIconName(p) === "headphones")
+                return String(p.name || "Headphones")
+        }
+        return (scSnapshot && scSnapshot.name) ? String(scSnapshot.name) : "Headphones"
+    }
     readonly property var scBattery: scConnected && scSnapshot.battery_percentage !== undefined
         ? scSnapshot.battery_percentage : null
     readonly property string scBatteryText: scBattery === null
@@ -43,8 +66,13 @@ Item {
         if (scSnapshot.address) return String(scSnapshot.address)
         for (var i = 0; i < devices.length; i++) {
             var d = devices[i]
-            if (/soundcore|q20i|a3004/i.test(String(d.name || "")))
+            if (d.connected && deviceIconName(d) === "headphones")
                 return String(d.mac || "")
+        }
+        for (var j = 0; j < devices.length; j++) {
+            var p = devices[j]
+            if (p.paired && deviceIconName(p) === "headphones")
+                return String(p.mac || "")
         }
         return ""
     }
@@ -129,8 +157,14 @@ Item {
         if ((akkoBtMac !== "" && mac === akkoBtMac.toUpperCase()) || /akko|5075|v3151/i.test(name))
             return { id: "akko", label: "AKKO" }
         var scMac = scFallbackMac.toUpperCase()
-        if ((scMac !== "" && mac === scMac) || /soundcore|q20i|a3004/i.test(name))
-            return { id: "soundcore", label: "Q20i" }
+        if ((scMac !== "" && mac === scMac) || /soundcore|q20i|a3004/i.test(name) || deviceIconName(dev) === "headphones") {
+            var shortLbl = name.replace(/^soundcore\s+/i, "").trim()
+            if (shortLbl.length > 10) {
+                var parts = shortLbl.split(/\s+/)
+                shortLbl = parts.length > 1 ? parts[parts.length - 1] : shortLbl.slice(0, 10)
+            }
+            return { id: "soundcore", label: shortLbl || "Audio" }
+        }
         var ds4Mac = ds4BtMac.toUpperCase()
         if ((ds4Mac !== "" && mac === ds4Mac) || /wireless controller|dualshock/i.test(name))
             return { id: "ds4", label: "DS4" }
@@ -1447,8 +1481,14 @@ Item {
             ? btView.drawer.muted
             : (lowBattery ? btView.drawer.tone("#F97316", "mid") : btView.btAccent)
 
+        readonly property string deviceName: btView.scName
+        readonly property bool supportsAnc: btView.scSupportsAnc
+        readonly property var audioProfiles: btView.scAudioProfiles
+        readonly property string activeCodec: btView.scActiveCodec
+        readonly property var pairedHeadphones: btView.scDevices
         readonly property string currentModeLabel: {
             if (!connected) return "Offline"
+            if (!supportsAnc) return activeCodec !== "" ? activeCodec : "Bluetooth Audio"
             if (reading.noise_mode === "NoiseCanceling") return "ANC"
             if (reading.noise_mode === "Transparency") return "Transparency"
             if (reading.noise_mode === "Normal") return "Normal"
@@ -1522,7 +1562,7 @@ Item {
 
                             Text {
                                 textFormat: Text.PlainText
-                                text: "Soundcore Q20i"
+                                text: scView.deviceName
                                 color: btView.drawer.ink
                                 font.family: "Adwaita Sans"
                                 font.pixelSize: 15
@@ -1547,6 +1587,27 @@ Item {
                                     font.family: btView.root.mono
                                     font.pixelSize: 10
                                     font.weight: Font.Bold
+                                }
+                            }
+
+                            Rectangle {
+                                visible: scView.connected && scView.activeCodec !== ""
+                                Layout.preferredWidth: Math.round(codecTxt.implicitWidth) + 12
+                                Layout.preferredHeight: 20
+                                radius: 10
+                                color: btView.drawer.badgeBg
+                                border.width: 1
+                                border.color: btView.drawer.cardBorder
+
+                                Text {
+                                    id: codecTxt
+                                    anchors.centerIn: parent
+                                    textFormat: Text.PlainText
+                                    text: scView.activeCodec
+                                    color: btView.drawer.muted
+                                    font.family: btView.root.mono
+                                    font.pixelSize: 9
+                                    font.weight: Font.Medium
                                 }
                             }
 
@@ -1616,6 +1677,84 @@ Item {
                 }
             }
 
+            // Paired Headphone Switcher (shown when multiple headphones are paired)
+            RowLayout {
+                visible: scView.pairedHeadphones.length > 1
+                Layout.fillWidth: true
+                spacing: 6
+
+                Text {
+                    textFormat: Text.PlainText
+                    text: "PAIRED"
+                    color: btView.drawer.subMuted
+                    font.family: "Adwaita Sans"
+                    font.pixelSize: 9
+                    font.weight: Font.DemiBold
+                }
+
+                Repeater {
+                    model: scView.pairedHeadphones
+                    delegate: Rectangle {
+                        id: hpChip
+                        required property var modelData
+                        readonly property string chipMac: String(modelData.address || "")
+                        readonly property bool isCurrent: scView.targetMac.toUpperCase() === chipMac.toUpperCase()
+                        readonly property bool isOnline: modelData.connected === true
+
+                        height: 24
+                        width: Math.round(hpChipRow.implicitWidth) + 16
+                        radius: 12
+                        color: isCurrent
+                            ? btView.btTint(0.20)
+                            : (hpChipM.containsMouse ? btView.drawer.pillHover : btView.drawer.badgeBg)
+                        border.width: 1
+                        border.color: isCurrent
+                            ? btView.btTint(0.55)
+                            : btView.drawer.cardBorder
+
+                        Row {
+                            id: hpChipRow
+                            anchors.centerIn: parent
+                            spacing: 5
+
+                            Rectangle {
+                                width: 6; height: 6; radius: 3
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: hpChip.isOnline ? btView.btAccent : btView.drawer.subMuted
+                            }
+
+                            Text {
+                                textFormat: Text.PlainText
+                                text: String(hpChip.modelData.name || "Headphones")
+                                    + (hpChip.isOnline && hpChip.modelData.battery_percentage !== null && hpChip.modelData.battery_percentage !== undefined
+                                        ? (" · " + hpChip.modelData.battery_percentage + "%") : "")
+                                color: hpChip.isCurrent ? btView.drawer.ink : btView.drawer.muted
+                                font.family: "Adwaita Sans"
+                                font.pixelSize: 10
+                                font.weight: hpChip.isCurrent ? Font.DemiBold : Font.Medium
+                            }
+                        }
+
+                        MouseArea {
+                            id: hpChipM
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (!hpChip.isOnline && hpChip.chipMac !== "") {
+                                    btView.connectMac(hpChip.chipMac, false)
+                                }
+                                if (scView.service) {
+                                    scView.service.selectDevice(hpChip.isOnline ? "" : hpChip.chipMac)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true; Layout.preferredHeight: 1 }
+            }
+
             // Noise Control Bento Selector
             Rectangle {
                 Layout.fillWidth: true
@@ -1637,7 +1776,9 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             textFormat: Text.PlainText
-                            text: "NOISE CONTROL"
+                            text: (scView.connected && !scView.supportsAnc && scView.audioProfiles.length > 0)
+                                ? "AUDIO PROFILE & CODEC"
+                                : "NOISE CONTROL"
                             color: btView.drawer.muted
                             font.family: "Adwaita Sans"
                             font.pixelSize: 10
@@ -1648,11 +1789,11 @@ Item {
                             Layout.preferredWidth: Math.round(ncStatus.implicitWidth) + 14
                             Layout.preferredHeight: 20
                             radius: 10
-                            color: scView.connected && scView.reading.settings_available === true
+                            color: scView.connected && (scView.reading.settings_available === true || scView.audioProfiles.length > 0)
                                 ? btView.btTint(0.16)
                                 : btView.drawer.badgeBg
                             border.width: 1
-                            border.color: scView.connected && scView.reading.settings_available === true
+                            border.color: scView.connected && (scView.reading.settings_available === true || scView.audioProfiles.length > 0)
                                 ? btView.btTint(0.42)
                                 : btView.drawer.cardBorder
 
@@ -1661,7 +1802,7 @@ Item {
                                 anchors.centerIn: parent
                                 textFormat: Text.PlainText
                                 text: scView.busy ? "Updating…" : scView.currentModeLabel
-                                color: scView.connected && scView.reading.settings_available === true
+                                color: scView.connected && (scView.reading.settings_available === true || scView.audioProfiles.length > 0)
                                     ? btView.btAccent
                                     : btView.drawer.subMuted
                                 font.family: "Adwaita Sans"
@@ -1672,6 +1813,7 @@ Item {
                     }
 
                     RowLayout {
+                        visible: !scView.connected || scView.supportsAnc
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         spacing: 8
@@ -1791,6 +1933,196 @@ Item {
                                         elide: Text.ElideRight
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    // Dynamic Audio Profile / Codec Bento Tiles (when connected without hardware ANC)
+                    RowLayout {
+                        visible: scView.connected && !scView.supportsAnc && scView.audioProfiles.length > 0
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 8
+
+                        Repeater {
+                            model: scView.audioProfiles
+                            delegate: Rectangle {
+                                id: profTile
+                                required property var modelData
+                                readonly property bool selected: modelData.active === true
+                                readonly property bool canTrigger: scView.connected && !scView.busy
+
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                radius: 12
+                                opacity: canTrigger || selected ? 1.0 : 0.48
+                                color: selected
+                                    ? btView.drawer.accentTintBg
+                                    : (profMouse.containsMouse && canTrigger
+                                        ? btView.drawer.cardHover
+                                        : btView.drawer.subtleBg)
+                                border.width: 1
+                                border.color: selected
+                                    ? btView.drawer.accent
+                                    : (profMouse.containsMouse && canTrigger ? btView.drawer.hoverRim : btView.drawer.cardBorder)
+
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                MouseArea {
+                                    id: profMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    enabled: profTile.canTrigger
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: if (scView.service) scView.service.setProfile(profTile.modelData.id)
+                                }
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 12
+                                    spacing: 4
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+
+                                        Rectangle {
+                                            Layout.preferredWidth: 28
+                                            Layout.preferredHeight: 28
+                                            radius: 8
+                                            color: profTile.selected
+                                                ? btView.btTint(0.24)
+                                                : btView.drawer.badgeBg
+
+                                            IconText {
+                                                anchors.centerIn: parent
+                                                text: IconMap.icon(profTile.modelData.has_mic ? "mic" : "headphones")
+                                                color: profTile.selected ? btView.btAccent : btView.drawer.ink
+                                                font.pixelSize: 15
+                                            }
+                                        }
+
+                                        Item { Layout.fillWidth: true; Layout.preferredHeight: 1 }
+
+                                        Rectangle {
+                                            width: 8; height: 8; radius: 4
+                                            visible: profTile.selected
+                                            color: btView.btAccent
+                                        }
+                                    }
+
+                                    Item { Layout.fillHeight: true; Layout.preferredWidth: 1 }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        textFormat: Text.PlainText
+                                        text: String(profTile.modelData.label || profTile.modelData.short_label || profTile.modelData.id)
+                                        color: profTile.selected ? btView.btAccent : btView.drawer.ink
+                                        font.family: "Adwaita Sans"
+                                        font.pixelSize: 13
+                                        font.weight: Font.Bold
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        textFormat: Text.PlainText
+                                        text: profTile.modelData.has_mic ? "Hands-free microphone" : "High-fidelity playback"
+                                        color: btView.drawer.muted
+                                        font.family: "Adwaita Sans"
+                                        font.pixelSize: 10
+                                        elide: Text.ElideRight
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Compact Audio Profile strip below ANC tiles when headset supports both
+                    RowLayout {
+                        visible: scView.connected && scView.supportsAnc && scView.audioProfiles.length > 0
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Text {
+                            textFormat: Text.PlainText
+                            text: "CODEC"
+                            color: btView.drawer.subMuted
+                            font.family: "Adwaita Sans"
+                            font.pixelSize: 9
+                            font.weight: Font.DemiBold
+                        }
+
+                        Repeater {
+                            model: scView.audioProfiles
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool active: modelData.active === true
+                                height: 22
+                                width: Math.round(cpTxt.implicitWidth) + 12
+                                radius: 11
+                                color: active
+                                    ? btView.btTint(0.22)
+                                    : (cpM.containsMouse ? btView.drawer.pillHover : btView.drawer.badgeBg)
+                                border.width: 1
+                                border.color: active ? btView.btAccent : btView.drawer.cardBorder
+
+                                Text {
+                                    id: cpTxt
+                                    anchors.centerIn: parent
+                                    textFormat: Text.PlainText
+                                    text: String(modelData.short_label || modelData.codec || modelData.id)
+                                    color: active ? btView.btAccent : btView.drawer.muted
+                                    font.family: "Adwaita Sans"
+                                    font.pixelSize: 10
+                                    font.weight: active ? Font.DemiBold : Font.Medium
+                                }
+
+                                MouseArea {
+                                    id: cpM
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    enabled: !scView.busy
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: if (scView.service) scView.service.setProfile(modelData.id)
+                                }
+                            }
+                        }
+
+                        Item { Layout.fillWidth: true; Layout.preferredHeight: 1 }
+                    }
+
+                    Item {
+                        visible: scView.connected && !scView.supportsAnc && scView.audioProfiles.length === 0
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+
+                        Column {
+                            anchors.centerIn: parent
+                            width: parent.width - 16
+                            spacing: 4
+
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                textFormat: Text.PlainText
+                                text: "Hardware noise-control is not exposed by " + scView.deviceName
+                                color: btView.drawer.ink
+                                font.family: "Adwaita Sans"
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                                wrapMode: Text.Wrap
+                            }
+
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                textFormat: Text.PlainText
+                                text: "Bluetooth connection and battery telemetry are active. Connect a Soundcore Q20i to unlock ANC mode switching."
+                                color: btView.drawer.muted
+                                font.family: "Adwaita Sans"
+                                font.pixelSize: 10
+                                wrapMode: Text.Wrap
                             }
                         }
                     }
@@ -2792,7 +3124,7 @@ Item {
                             if (btView.hasSoundcore) {
                                 tabs.push({
                                     id: "soundcore",
-                                    label: "Soundcore Q20i",
+                                    label: btView.scName,
                                     badge: btView.scBatteryText,
                                     dotColor: btView.scConnected ? btView.btAccent : drawer.subMuted,
                                     showDot: true
@@ -3253,7 +3585,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     textFormat: Text.PlainText
-                                    text: "Soundcore Q20i"
+                                    text: btView.scName
                                     color: drawer.ink
                                     font.family: "Adwaita Sans"
                                     font.pixelSize: 13
@@ -3271,6 +3603,7 @@ Item {
                                         if (m === "NoiseCanceling") return "Connected · ANC"
                                         if (m === "Transparency") return "Connected · Transparency"
                                         if (m === "Normal") return "Connected · Normal"
+                                        if (btView.scActiveCodec !== "") return "Connected · " + btView.scActiveCodec
                                         return "Connected via Bluetooth"
                                     }
                                     color: btView.scConnected ? btView.btAccent : drawer.muted
@@ -3332,7 +3665,7 @@ Item {
                                         && Array.isArray(btView.scSnapshot.noise_modes)
                                         && btView.scSnapshot.noise_modes.indexOf(modelData.value) >= 0
 
-                                    visible: btView.scConnected
+                                    visible: btView.scConnected && btView.scSupportsAnc
                                     height: 22
                                     width: Math.round(ncTxt.implicitWidth) + 10
                                     radius: 11
@@ -3362,6 +3695,75 @@ Item {
                                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                         onClicked: if (btView.scService) btView.scService.setMode(modelData.cmd)
                                     }
+                                }
+                            }
+
+                            Repeater {
+                                model: (btView.scConnected && !btView.scSupportsAnc) ? btView.scAudioProfiles : []
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    readonly property bool active: modelData.active === true
+                                    readonly property bool canClick: btView.scConnected && !btView.scBusy
+
+                                    height: 22
+                                    width: Math.round(prTxt.implicitWidth) + 10
+                                    radius: 11
+                                    opacity: canClick || active ? 1.0 : 0.45
+                                    color: active
+                                        ? btView.btTint(0.22)
+                                        : (prM.containsMouse && canClick ? drawer.pillHover : drawer.badgeBg)
+                                    border.width: 1
+                                    border.color: active ? btView.btAccent : drawer.pillRim
+
+                                    Text {
+                                        id: prTxt
+                                        anchors.centerIn: parent
+                                        textFormat: Text.PlainText
+                                        text: String(modelData.short_label || modelData.codec || modelData.id)
+                                        color: active ? btView.btAccent : drawer.ink
+                                        font.family: "Adwaita Sans"
+                                        font.pixelSize: 10
+                                        font.weight: active ? Font.DemiBold : Font.Medium
+                                    }
+
+                                    MouseArea {
+                                        id: prM
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        enabled: canClick
+                                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onClicked: if (btView.scService) btView.scService.setProfile(modelData.id)
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                visible: btView.scConnected && !btView.scSupportsAnc && btView.scAudioProfiles.length === 0 && btView.scFallbackMac !== "" && btView.btOn
+                                height: 22
+                                width: Math.round(scDiscTxt.implicitWidth) + 14
+                                radius: 11
+                                color: scDiscM.containsMouse ? drawer.pillHover : drawer.pillBg
+                                border.width: 1
+                                border.color: drawer.pillRim
+
+                                Text {
+                                    id: scDiscTxt
+                                    anchors.centerIn: parent
+                                    textFormat: Text.PlainText
+                                    text: connProc.running ? "Updating…" : "Disconnect"
+                                    color: drawer.ink
+                                    font.family: "Adwaita Sans"
+                                    font.pixelSize: 10
+                                    font.weight: Font.Medium
+                                }
+
+                                MouseArea {
+                                    id: scDiscM
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    enabled: !connProc.running
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: btView.connectMac(btView.scFallbackMac, true)
                                 }
                             }
 

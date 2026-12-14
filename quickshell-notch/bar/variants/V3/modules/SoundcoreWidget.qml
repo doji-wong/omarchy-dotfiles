@@ -12,6 +12,18 @@ Item {
             message: "Reading headset…"
         })
     readonly property bool connected: snapshot.connected === true
+    readonly property string deviceName: snapshot.name ? String(snapshot.name) : "Headphones"
+    readonly property string shortName: {
+        var n = deviceName.replace(/^soundcore\s+/i, "").trim();
+        if (n.length <= 10) return n || "Audio";
+        var parts = n.split(/\s+/);
+        if (parts.length > 1) {
+            var tail = parts.slice(-2).join(" ");
+            if (tail.length <= 10) return tail;
+            return parts[parts.length - 1].slice(0, 10);
+        }
+        return n.slice(0, 10);
+    }
     readonly property var battery: connected && snapshot.battery_percentage !== undefined ? snapshot.battery_percentage : null
     readonly property string batteryText: battery === null ? "—" : (snapshot.battery_approximate ? "≈" : "") + battery + "%"
     readonly property bool shown: root ? root.modSoundcore : true
@@ -47,7 +59,7 @@ Item {
         UiText {
             anchors.verticalCenter: parent.verticalCenter
             visible: !widget.iconOnly
-            text: "Q20i " + widget.batteryText
+            text: widget.shortName + " " + widget.batteryText
             color: widget.connected ? widget.contentColor : Qt.rgba(widget.contentColor.r, widget.contentColor.g, widget.contentColor.b, 0.55)
             font.family: widget.root.mono
             font.pixelSize: 11
@@ -58,7 +70,7 @@ Item {
         id: tip
         root: widget.root
         owner: widget
-        text: "Soundcore Q20i · " + (widget.connected ? widget.batteryText : widget.snapshot.connected === false ? "Disconnected" : "Status unavailable")
+        text: widget.deviceName + " · " + (widget.connected ? widget.batteryText : widget.snapshot.connected === false ? "Disconnected" : "Status unavailable")
     }
 
     MouseArea {

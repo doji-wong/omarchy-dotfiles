@@ -21,7 +21,7 @@ var CARDS = [
     { id: "weather",       title: "Weather",         iconGlyph: "cloud",  supportsWide: true, supportsTall: true, description: "Current conditions & temp" },
     { id: "audio",         title: "Audio & Display", iconGlyph: "graphic_eq", supportsWide: true, supportsTall: true, description: "Volume, mute & brightness" },
     { id: "akko",          title: "Akko 5075B",      iconGlyph: "keyboard",   supportsWide: true, supportsTall: true, description: "Keyboard battery & RGB" },
-    { id: "soundcore",     title: "Soundcore Q20i",  iconGlyph: "headphones", supportsWide: true, supportsTall: true, description: "Headset battery & ANC mode" },
+    { id: "soundcore",     title: "Headphones",      iconGlyph: "headphones", supportsWide: true, supportsTall: true, description: "Headset battery & ANC mode" },
     { id: "plugins_strip", title: "Quick Plugins",   iconGlyph: "apps",   supportsWide: true, supportsTall: true, description: "Bar plugin quick capsules" }
 ]
 

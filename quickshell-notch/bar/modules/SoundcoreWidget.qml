@@ -13,6 +13,18 @@ Item {
             message: "Reading headset…"
         })
     readonly property bool connected: snapshot.connected === true
+    readonly property string deviceName: snapshot.name ? String(snapshot.name) : "Headphones"
+    readonly property string shortName: {
+        var n = deviceName.replace(/^soundcore\s+/i, "").trim();
+        if (n.length <= 10) return n || "Audio";
+        var parts = n.split(/\s+/);
+        if (parts.length > 1) {
+            var tail = parts.slice(-2).join(" ");
+            if (tail.length <= 10) return tail;
+            return parts[parts.length - 1].slice(0, 10);
+        }
+        return n.slice(0, 10);
+    }
     readonly property var battery: connected && snapshot.battery_percentage !== undefined ? snapshot.battery_percentage : null
     readonly property string batteryText: battery === null ? "—" : (snapshot.battery_approximate ? "≈" : "") + battery + "%"
     readonly property bool shown: root ? root.modSoundcore : true
@@ -30,6 +42,10 @@ Item {
     function setMode(mode) {
         if (dataSource)
             dataSource.setMode(mode);
+    }
+    function setProfile(profile) {
+        if (dataSource)
+            dataSource.setProfile(profile);
     }
     onExpandedChanged: if (dataSource)
         dataSource.setPanelOpen(widget, expanded)
@@ -61,7 +77,7 @@ Item {
     UiText {
         id: label
         anchors.centerIn: parent
-        text: (widget.root && widget.root.compactSoundcore) ? "󰋋" : ("Q20i " + widget.batteryText)
+        text: (widget.root && widget.root.compactSoundcore) ? "󰋋" : (widget.shortName + " " + widget.batteryText)
         color: widget.connected ? widget.root.barAccent : widget.root.barInk
         font.family: widget.root.mono
         font.pixelSize: (widget.root && widget.root.compactSoundcore) ? 13 : 11
@@ -70,7 +86,7 @@ Item {
         id: tip
         root: widget.root
         owner: widget
-        text: "Soundcore Q20i · " + (widget.connected ? widget.batteryText : widget.snapshot.connected === false ? "Disconnected" : "Status unavailable")
+        text: widget.deviceName + " · " + (widget.connected ? widget.batteryText : widget.snapshot.connected === false ? "Disconnected" : "Status unavailable")
     }
     MouseArea {
         anchors.fill: parent

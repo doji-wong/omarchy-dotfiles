@@ -6,6 +6,8 @@ Column {
     required property var root
     required property var controller
     readonly property var reading: controller.snapshot
+    readonly property string deviceName: (reading && reading.name) ? String(reading.name) : "Headphones"
+    readonly property bool supportsNoiseControl: reading && (reading.supports_noise_control === true || (Array.isArray(reading.noise_modes) && reading.noise_modes.length > 0))
     spacing: 12
     focus: true
     Keys.onEscapePressed: controller.expanded = false
@@ -48,7 +50,7 @@ Column {
         width: parent.width
         Label {
             width: parent.width - batteryLabel.implicitWidth
-            text: "Soundcore Q20i"
+            text: body.deviceName
             font.pixelSize: 16
             font.bold: true
         }
@@ -73,17 +75,19 @@ Column {
         opacity: 0.7
     }
     Label {
+        visible: !body.controller.connected || body.supportsNoiseControl
         text: "NOISE CONTROL"
         opacity: 0.6
         font.pixelSize: 10
     }
     Label {
         width: parent.width
-        visible: body.controller.connected && body.reading.settings_available !== true
+        visible: body.controller.connected && body.supportsNoiseControl && body.reading.settings_available !== true
         text: body.controller.busy ? "Checking noise-control access…" : "Bluetooth audio is connected; noise-control access is unavailable."
         opacity: 0.7
     }
     Row {
+        visible: !body.controller.connected || body.supportsNoiseControl
         width: parent.width
         spacing: 5
         Repeater {
@@ -116,7 +120,30 @@ Column {
         }
     }
     Label {
+        visible: body.controller.connected && Array.isArray(body.reading.audio_profiles) && body.reading.audio_profiles.length > 0
+        text: "AUDIO PROFILE"
+        opacity: 0.6
+        font.pixelSize: 10
+    }
+    Row {
+        visible: body.controller.connected && Array.isArray(body.reading.audio_profiles) && body.reading.audio_profiles.length > 0
         width: parent.width
+        spacing: 5
+        Repeater {
+            model: Array.isArray(body.reading.audio_profiles) ? body.reading.audio_profiles : []
+            delegate: Action {
+                required property var modelData
+                width: (body.width - 5 * Math.max(0, body.reading.audio_profiles.length - 1)) / Math.max(1, body.reading.audio_profiles.length)
+                text: String(modelData.short_label || modelData.codec || modelData.id)
+                selected: modelData.active === true
+                enabled: body.controller.connected && !body.controller.busy
+                onClicked: if (body.controller.setProfile) body.controller.setProfile(modelData.id)
+            }
+        }
+    }
+    Label {
+        width: parent.width
+        visible: !body.controller.connected || body.supportsNoiseControl || !!body.reading.firmware_version
         text: "Firmware  " + (body.controller.connected && body.reading.firmware_version ? body.reading.firmware_version : "Unknown")
         opacity: 0.7
     }

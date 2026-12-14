@@ -40,10 +40,12 @@ Rectangle {
 
     readonly property var scSnapshot: (root && root.soundcoreService && root.soundcoreService.snapshot)
         ? root.soundcoreService.snapshot
-        : ({ connected: false, battery_percentage: null, noise_mode: "" })
+        : ({ name: "Headphones", connected: false, battery_percentage: null, noise_mode: "", supports_noise_control: false })
     readonly property bool scConnected: scSnapshot.connected === true
+    readonly property string scName: (scSnapshot && scSnapshot.name) ? String(scSnapshot.name) : "Headphones"
 
     readonly property string cardTitle: {
+        if (cardId === "soundcore") return scName
         if (cardId === "clock_calendar") {
             if (root.notchClockCardMode === "clock") return "Local time"
             if (root.notchClockCardMode === "calendar") return Qt.formatDate(new Date(), "MMMM yyyy")
@@ -621,7 +623,7 @@ Rectangle {
                 ? (card.root.storagePercent + "%")
                 : "—"
 
-            // 1x1 Compact Bento Telemetry: Hero CPU + Tick Equalizer + GPU/RAM/TEMP pills
+            // 1x1 Compact Apple-Bento Telemetry: Hero CPU + Tick Equalizer + GPU/RAM/TEMP pills
             ColumnLayout {
                 anchors.fill: parent
                 visible: !card.isWide && !card.isTall
@@ -1079,7 +1081,7 @@ Rectangle {
                 }
             }
 
-            // 1x1 Compact Bento Layout
+            // 1x1 Compact Apple-Bento Layout
             ColumnLayout {
                 anchors.fill: parent
                 visible: !card.isWide && !card.isTall
@@ -1931,7 +1933,7 @@ Rectangle {
                 }
             }
 
-            // 1x1 Compact Bento Layout
+            // 1x1 Compact Apple-Bento Layout
             RowLayout {
                 anchors.fill: parent
                 visible: !card.isWide && !card.isTall
@@ -1993,7 +1995,7 @@ Rectangle {
                 }
             }
 
-            // 2x1 Wide Layout (Bento Music Card)
+            // 2x1 Wide Layout (Apple Bento Music Card from attached reference)
             RowLayout {
                 anchors.fill: parent
                 visible: card.isWide
@@ -2323,7 +2325,7 @@ Rectangle {
                 }
             }
 
-            // 1x1 Compact Bento Layout
+            // 1x1 Compact Apple-Bento Layout
             RowLayout {
                 anchors.fill: parent
                 visible: !card.isWide && !card.isTall
@@ -2432,7 +2434,7 @@ Rectangle {
                     DriverBatteryChip {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        label: "Soundcore Q20i"
+                        label: card.scName
                         glyph: "headphones"
                         online: card.scConnected
                         battery: btBody.scBat
@@ -2511,7 +2513,7 @@ Rectangle {
                 DriverBatteryChip {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 30
-                    label: "Soundcore Q20i"
+                    label: card.scName
                     glyph: "headphones"
                     online: card.scConnected
                     battery: btBody.scBat
@@ -5291,7 +5293,7 @@ Rectangle {
                         }
                     }
 
-                    // 5-block segmented battery bar (Bento style)
+                    // 5-block segmented battery bar (Apple Bento style)
                     Row {
                         visible: akkoBody.online && akkoBody.hasBat
                         spacing: 3
@@ -5384,6 +5386,8 @@ Rectangle {
             readonly property int batPct: hasBat ? Math.max(0, Math.min(100, snap.battery_percentage)) : 0
             readonly property color batCol: batPct <= 20 ? drawer.tone("#F97316", "mid") : drawer.tone("#60A5FA")
             readonly property string noiseMode: (snap && snap.noise_mode) ? snap.noise_mode : ""
+            readonly property bool supportsAnc: snap && (snap.supports_noise_control === true || (Array.isArray(snap.noise_modes) && snap.noise_modes.length > 0))
+            readonly property var audioProfiles: (snap && Array.isArray(snap.audio_profiles)) ? snap.audio_profiles : []
 
             ColumnLayout {
                 anchors.fill: parent
@@ -5434,18 +5438,18 @@ Rectangle {
                     }
                 }
 
-                // Inline clickable Noise Mode selector pills (when connected)
+                // Inline clickable Noise Mode selector pills (when connected & supported)
                 RowLayout {
-                    visible: scBody.online
+                    visible: scBody.online && scBody.supportsAnc
                     Layout.fillWidth: true
                     spacing: 4
                     z: 5
 
                     Repeater {
                         model: [
-                            { mode: "NoiseCanceling", label: "ANC" },
-                            { mode: "Transparency", label: "Trans" },
-                            { mode: "Normal", label: "Off" }
+                            { mode: "NoiseCanceling", cmd: "noise-canceling", label: "ANC" },
+                            { mode: "Transparency", cmd: "transparency", label: "Trans" },
+                            { mode: "Normal", cmd: "normal", label: "Off" }
                         ]
                         delegate: Rectangle {
                             required property var modelData
@@ -5479,7 +5483,54 @@ Rectangle {
                                 enabled: !card.editMode && !card.isGhost && !!card.root.soundcoreService
                                 hoverEnabled: enabled
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: if (card.root.soundcoreService) card.root.soundcoreService.setMode(modelData.mode)
+                                onClicked: if (card.root.soundcoreService) card.root.soundcoreService.setMode(modelData.cmd)
+                            }
+                        }
+                    }
+                }
+
+                // Inline clickable Audio Profile / Codec pills (when connected without ANC)
+                RowLayout {
+                    visible: scBody.online && !scBody.supportsAnc && scBody.audioProfiles.length > 0
+                    Layout.fillWidth: true
+                    spacing: 4
+                    z: 5
+
+                    Repeater {
+                        model: scBody.audioProfiles
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool active: modelData.active === true
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 22
+                            radius: 7
+                            color: active
+                                ? (drawer.monoDark ? drawer.accent : Qt.rgba(0.23, 0.51, 0.96, 0.24))
+                                : (scProfMa.containsMouse ? drawer.pillHover : drawer.pillBg)
+                            border.width: 1
+                            border.color: active
+                                ? (drawer.monoDark ? "transparent" : Qt.rgba(0.38, 0.65, 0.98, 0.72))
+                                : drawer.pillRim
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                textFormat: Text.PlainText
+                                text: String(modelData.short_label || modelData.codec || modelData.id)
+                                color: active ? (drawer.monoDark ? drawer.onAccent : "#93C5FD") : drawer.muted
+                                font.family: "Adwaita Sans"
+                                font.pixelSize: 10
+                                font.weight: active ? Font.Bold : Font.Medium
+                            }
+
+                            MouseArea {
+                                id: scProfMa
+                                anchors.fill: parent
+                                enabled: !card.editMode && !card.isGhost && !!card.root.soundcoreService
+                                hoverEnabled: enabled
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: if (card.root.soundcoreService) card.root.soundcoreService.setProfile(modelData.id)
                             }
                         }
                     }
