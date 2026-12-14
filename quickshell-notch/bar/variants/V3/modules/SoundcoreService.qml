@@ -9,9 +9,13 @@ Item {
     height: 0
     property bool autoRefresh: true
     property var openOwners: []
+    property string selectedMac: ""
     property var snapshot: ({
+            name: "Headphones",
             connected: null,
             battery_percentage: null,
+            supports_noise_control: false,
+            devices: [],
             message: "Reading headset…"
         })
     property var pendingResult: null
@@ -30,8 +34,16 @@ Item {
         if (query.running)
             return;
         pendingResult = null;
-        query.command = ["/usr/bin/python", backend].concat(args);
+        var cmd = ["/usr/bin/python", backend].concat(args);
+        var mac = String(selectedMac || "").trim();
+        if (mac !== "")
+            cmd = cmd.concat(["--mac", mac]);
+        query.command = cmd;
         query.running = true;
+    }
+    function selectDevice(mac) {
+        selectedMac = String(mac || "").trim();
+        refresh();
     }
     function refresh() {
         run(["status"]);
@@ -39,8 +51,12 @@ Item {
     function setMode(mode) {
         run(["mode", mode]);
     }
+    function setProfile(profile) {
+        run(["profile", profile]);
+    }
     function poll() {
-        run(snapshot.control_unavailable ? ["status", "--battery-only"] : ["status"]);
+        var useBatteryOnly = snapshot.control_unavailable === true && snapshot.driver_kind === "soundcore-q20i";
+        run(useBatteryOnly ? ["status", "--battery-only"] : ["status"]);
     }
 
     Process {
@@ -65,10 +81,11 @@ Item {
                 battery_percentage: null,
                 message: "Headset query failed. Refresh to try again."
             };
+            var devName = (service.snapshot && service.snapshot.name) ? service.snapshot.name : "Headphones";
             if (!wasAvailable && service.snapshot.settings_available === true)
-                console.info("Soundcore Q20i settings available");
+                console.info(devName + " settings available");
             else if (service.snapshot.connected && service.snapshot.status === "partial" && service.snapshot.message !== previousMessage)
-                console.warn("Soundcore Q20i settings: " + service.snapshot.message + (service.snapshot.error_detail ? " (" + service.snapshot.error_detail + ")" : ""));
+                console.warn(devName + " settings: " + service.snapshot.message + (service.snapshot.error_detail ? " (" + service.snapshot.error_detail + ")" : ""));
         }
     }
     Timer {

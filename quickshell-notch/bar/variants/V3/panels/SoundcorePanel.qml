@@ -34,6 +34,7 @@ PanelWindow {
 
     function refresh() { if (dataSource) dataSource.refresh() }
     function setMode(mode) { if (dataSource) dataSource.setMode(mode) }
+    function setProfile(profile) { if (dataSource) dataSource.setProfile(profile) }
 
     function syncOpenState() {
         soundcorePanel.expanded = root.soundcoreVisible
